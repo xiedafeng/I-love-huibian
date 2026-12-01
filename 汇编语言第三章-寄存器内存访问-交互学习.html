@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第三章 寄存器（内存访问）· 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+nav a:hover { color: var(--accent-green); background: rgba(74,222,128,0.06); }
+nav a.active { color: var(--accent-green); border-left-color: var(--accent-green); background: rgba(74,222,128,0.06); }
+.hero { min-height: 58vh; display:flex; flex-direction:column; justify-content:center; }
+.hero h1 { font-family:var(--mono); font-size:38px; margin-bottom:10px; }
+.hero h1 .hl { color:var(--accent-green); text-shadow:0 0 14px rgba(74,222,128,.45); }
+.hero .cursor { color:var(--accent-green); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity:0; }
+.hero p { color:var(--dim); max-width:660px; margin-bottom:28px; font-size:15.5px; }
+.btn { display:inline-block; font-family:var(--mono); font-size:14px; color:var(--accent-green); background:rgba(74,222,128,0.08); border:1px solid rgba(74,222,128,0.4); padding:10px 26px; border-radius:6px; text-decoration:none; cursor:pointer; transition:all .15s; }
+.btn:hover { background:rgba(74,222,128,0.18); box-shadow:0 0 12px rgba(74,222,128,.25); }
+p { margin-bottom:12px; font-size:15px; }
+.lead { color:var(--dim); font-size:14.5px; }
+code, .r { font-family:var(--mono); color:var(--accent-amber); background:rgba(251,191,36,0.08); padding:1px 6px; border-radius:4px; font-size:13.5px; }
+.card.cyan { border-left-color:var(--accent-cyan); }
+.card b.key { color:var(--accent-green); }
+.card.amber b.key { color:var(--accent-amber); }
+.card.red b.key { color:var(--accent-red); }
+.card.cyan b.key { color:var(--accent-cyan); }
+.sim-title::before { content:"◆ "; color:var(--accent-cyan); }
+.sim input[type=text], .sim input[type=number] { font-family:var(--mono); background:var(--bg); border:1px solid var(--line); color:var(--accent-green); padding:7px 10px; border-radius:5px; font-size:15px; width:120px; outline:none; }
+.sim input:focus { border-color:var(--accent-green); }
+.sim button, .btn-sm { font-family:var(--mono); font-size:13px; color:var(--text); background:var(--panel-2); border:1px solid var(--line); padding:6px 14px; border-radius:5px; cursor:pointer; margin:3px 4px 3px 0; transition:all .15s; }
+.sim button:hover, .btn-sm:hover { color:var(--accent-green); border-color:var(--accent-green); }
+.sim button.amber-b { color:var(--accent-amber); }
+.hint { color:var(--dim); font-size:12.5px; margin-top:8px; }
+.err { color:var(--accent-red); font-size:12.5px; margin-top:8px; display:none; }
+@media (max-width: 860px){ .grid2{grid-template-columns:1fr;}
+.table { width:100%; border-collapse:collapse; margin:14px 0; font-size:14px; }
+.table th,.table td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+.table th { background:rgba(56,189,248,0.08); color:var(--accent-cyan); font-family:var(--mono); font-weight:normal; }
+.table td code { font-size:13px; }
+.q-title { font-family:var(--mono); color:var(--accent-cyan); font-size:12.5px; margin-bottom:10px; letter-spacing:1px; }
+.q-item { margin-bottom:14px; padding-bottom:12px; border-bottom:1px dashed #223040; }
+.q-item:last-child { margin-bottom:0; padding-bottom:0; border-bottom:none; }
+.q-text { font-size:14.5px; margin-bottom:8px; }
+.opt { display:block; width:100%; text-align:left; font-family:var(--sans); font-size:14px; color:var(--text); background:#151d27; border:1px solid #263445; padding:7px 10px; border-radius:5px; margin:4px 0; cursor:pointer; transition:all .12s; }
+.opt:hover:not(:disabled) { border-color:var(--accent-cyan); background:#182330; }
+.opt.correct { background:rgba(74,222,128,.12); border-color:var(--accent-green); color:var(--accent-green); }
+.opt.wrong { background:rgba(248,113,113,.12); border-color:var(--accent-red); color:var(--accent-red); }
+.opt:disabled { cursor:default; opacity:.95; }
+.verdict { font-family:var(--mono); font-size:13px; margin-top:4px; min-height:20px; }
+.explain { display:none; color:var(--dim); font-size:13px; margin-top:4px; padding:8px 10px; background:rgba(56,189,248,.05); border-radius:4px; }
+.explain.show { display:block; }
+.bits { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+.bitgroup { display:flex; gap:3px; padding:6px; border-radius:5px; }
+.bitgroup.hi { background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25); }
+.bitgroup.lo { background:rgba(251,191,36,0.08); border:1px solid rgba(251,191,36,0.25); }
+.bit { width:24px; height:34px; display:flex; align-items:center; justify-content:center; background:#151d27; border-radius:4px; color:var(--dim); font-size:15px; font-family:var(--mono); }
+.bit.on { color:var(--accent-green); background:rgba(74,222,128,0.14); }
+.bit.flash { box-shadow:0 0 8px rgba(251,191,36,.8); background:rgba(251,191,36,.3); color:#fff; }
+.kv span { color:var(--accent-green); }
+.mem-row { display:flex; align-items:center; gap:8px; margin:4px 0; font-family:var(--mono); font-size:13.5px; }
+.mem-addr { color:var(--dim); width:90px; }
+.mem-cell { width:52px; height:34px; display:flex; align-items:center; justify-content:center; border:1px solid #2a3a4a; border-radius:4px; background:#141c25; color:var(--text); }
+.mem-cell.hi { border-color:rgba(56,189,248,.45); color:var(--accent-cyan); }
+.mem-cell.lo { border-color:rgba(251,191,36,.45); color:var(--accent-amber); }
+.mem-cell.sp { box-shadow:0 0 0 2px var(--accent-green) inset; }
+.mem-cell.changed { background:rgba(74,222,128,.16); }
+.stack-wrap { display:flex; gap:24px; flex-wrap:wrap; align-items:flex-start; }
+.stack-mem { font-family:var(--mono); font-size:13px; }
+.stack-cell { display:flex; align-items:center; gap:8px; margin:3px 0; }
+.stack-cell .addr { width:86px; color:var(--dim); text-align:right; }
+.stack-cell .box { width:70px; height:30px; border:1px solid #2a3a4a; border-radius:4px; display:flex; align-items:center; justify-content:center; background:#141c25; }
+.stack-cell .box.top { border-color:var(--accent-green); box-shadow:0 0 8px rgba(74,222,128,.25); color:var(--accent-green); }
+.stack-cell .box.data { color:var(--accent-amber); }
+.stack-cell .ptr { width:70px; color:var(--accent-green); font-size:12px; }
+.legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--dim); margin:8px 0; }
+.dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:middle; }
+.img-box { margin:14px 0; text-align:center; }
+.img-box img { max-width:100%; border:1px solid var(--line); border-radius:8px; background:#fff; }
+.img-box .cap { color:var(--dim); font-size:12.5px; margin-top:6px; }
+.svg-box { margin:14px 0; background:#0d141d; border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; }
+summary { cursor:pointer; color:var(--accent-cyan); font-family:var(--mono); font-size:14px; margin:8px 0; }
+details .answer { padding:10px 14px; background:rgba(74,222,128,.05); border-left:2px solid var(--accent-green); margin:8px 0; font-size:14px; }
+</style>
+</head>
+<body data-next="汇编语言第四章-第一个程序-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM_LEARN</div>
+  <div class="logo-sub">第三章 · 寄存器（内存访问）</div>
+  <a href="#hero" data-anchor="hero">开始</a>
+  <a href="#s31" data-anchor="s31">3.1 内存中字的存储</a>
+  <a href="#s32" data-anchor="s32">3.2 DS 和 [address]</a>
+  <a href="#s33" data-anchor="s33">3.3 字的传送</a>
+  <a href="#s34" data-anchor="s34">3.4 mov/add/sub</a>
+  <a href="#s35" data-anchor="s35">3.5 数据段</a>
+  <a href="#s36" data-anchor="s36">3.6-3.8 栈与 SS:SP</a>
+  <a href="#s39" data-anchor="s39">3.9 push/pop 指令</a>
+  <a href="#s310" data-anchor="s310">3.10 栈段</a>
+  <a href="#detect" data-anchor="detect">检测点</a>
+  <a href="#summary" data-anchor="summary">本章小结</a>
+  <div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)">
+    <div style="margin-bottom:6px">章节跳转</div>
+    <a href="汇编语言第二章-寄存器-交互学习.html" style="padding-left:0;border-left:none">← 第二章 寄存器</a>
+    <a href="汇编语言第四章-第一个程序-交互学习.html" style="padding-left:0;border-left:none">第四章 第一个程序 →</a>
+  </div>
+</nav>
+
+<main>
+<section id="hero" class="hero">
+  <h1><span class="hl">&gt;</span> 内存访问<span class="cursor">_</span></h1>
+  <p>第二章我们认识了 CPU 内部的寄存器；第三章开始把寄存器和内存连起来。你会看到：一个“字”如何跨两个字节存放，DS 如何指出数据位置，SS:SP 如何维护栈，以及 push/pop 为什么会改变 SP。</p>
+  <a class="btn" href="#s31">开始学习</a>
+</section>
+
+<section id="s31">
+  <h2 class="sec"><span class="num">3.1</span>内存中字的存储</h2>
+  <p>CPU 中的 16 位寄存器可以存放一个<strong>字</strong>。在内存里，一个字也需要 <strong>2 个连续字节</strong>。8086 采用<strong>小端序（Little Endian）</strong>：<b class="r">低位字节存放在低地址单元，高位字节存放在高地址单元</b>。</p>
+  <div class="card">
+    <b class="key">字单元：</b>我们用起始地址 <code>N</code> 表示一个字单元，它由 <code>N</code> 和 <code>N+1</code> 两个字节组成，记为“<code>N</code> 地址字单元”。例如 <code>20000H</code> 地址字单元包含 <code>20000H</code> 和 <code>20001H</code> 两个字节。
+  </div>
+
+  <div class="svg-box">
+    <svg viewBox="0 0 760 220" width="100%" role="img" aria-label="小端序字存储示意">
+      <defs>
+        <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#4ade80"/></marker>
+      </defs>
+      <rect x="30" y="30" width="210" height="60" rx="8" fill="#111820" stroke="#2a3a4a"/>
+      <text x="135" y="52" text-anchor="middle" fill="#c9d6df" font-size="14" font-family="Consolas">AX = 4E20H</text>
+      <text x="80" y="75" text-anchor="middle" fill="#38bdf8" font-size="13" font-family="Consolas">AH = 4EH</text>
+      <text x="190" y="75" text-anchor="middle" fill="#fbbf24" font-size="13" font-family="Consolas">AL = 20H</text>
+      <text x="135" y="115" text-anchor="middle" fill="#6b7d8c" font-size="12">16 位寄存器中的一个字</text>
+
+      <line x1="250" y1="60" x2="360" y2="60" stroke="#4ade80" stroke-width="2" marker-end="url(#arrow)"/>
+      <text x="305" y="50" text-anchor="middle" fill="#4ade80" font-size="12">写入内存</text>
+
+      <rect x="380" y="20" width="330" height="170" rx="10" fill="#111820" stroke="#2a3a4a"/>
+      <text x="545" y="45" text-anchor="middle" fill="#c9d6df" font-size="14">内存（小端序）</text>
+      <rect x="430" y="70" width="230" height="38" fill="#141c25" stroke="#fbbf24"/>
+      <rect x="430" y="108" width="230" height="38" fill="#141c25" stroke="#38bdf8"/>
+      <text x="410" y="94" text-anchor="end" fill="#6b7d8c" font-size="12" font-family="Consolas">20000H</text>
+      <text x="410" y="132" text-anchor="end" fill="#6b7d8c" font-size="12" font-family="Consolas">20001H</text>
+      <text x="545" y="94" text-anchor="middle" fill="#fbbf24" font-size="14" font-family="Consolas">20H（低字节）</text>
+      <text x="545" y="132" text-anchor="middle" fill="#38bdf8" font-size="14" font-family="Consolas">4EH（高字节）</text>
+      <text x="545" y="170" text-anchor="middle" fill="#6b7d8c" font-size="12">低地址存低字节，高地址存高字节</text>
+    </svg>
+  </div>
+
+  <div class="grid2">
+    <div class="card amber"><b class="key">为什么叫“小端”？</b>“小”的是字节的权重：低位字节放在低地址。8086/x86 系列都是小端序。</div>
+    <div class="card cyan"><b class="key">字的范围：</b>一个 16 位字单元可存放 <code>0000H~FFFFH</code>。无符号 0~65535，有符号 -32768~32767。</div>
+  </div>
+
+  <div class="img-box">
+    <img src="images/commons-32bit-endianess.svg" alt="32 位整数的小端序与大端序示意图（Wikimedia Commons）">
+    <div class="cap">补充图：通用小端/大端序对比（32 位示例）。来源：Wikimedia Commons，Aeroid，<a href="https://commons.wikimedia.org/wiki/File:32bit-Endianess.svg" target="_blank" rel="noopener">File:32bit-Endianess.svg</a>，CC BY-SA 4.0。本章 8086 字为 16 位，原理相同：低地址存低字节。</div>
+  </div>
+
+  <div class="sim" id="sim-word">
+    <div class="sim-title">字存储可视化模拟器</div>
+    <p class="lead">输入一个 16 位十六进制字值，观察它如何拆成 AH/AL，并按小端序放入两个连续内存字节。</p>
+    <div style="margin:10px 0">
+      <label class="mono" style="color:var(--dim)">字值(HEX): </label>
+      <input id="wordInput" type="text" value="4E20" maxlength="4">
+      <button id="wordSet">写入</button>
+      <button data-word="0000">0000H</button>
+      <button data-word="FFFF">FFFFH</button>
+      <button data-word="1234">1234H</button>
+      <button data-word="8A3B">8A3BH</button>
+    </div>
+    <div id="wordErr" class="err"></div>
+    <div class="grid2" style="margin-top:14px">
+      <div>
+        <div class="kv">AX = <span id="wordAx">4E20H</span></div>
+        <div class="kv">AH = <span id="wordAh">4EH</span>（高字节） &nbsp; AL = <span id="wordAl">20H</span>（低字节）</div>
+        <div class="kv">二进制：<span id="wordBin">0100 1110 0010 0000</span></div>
+        <div class="legend"><span><span class="dot" style="background:rgba(56,189,248,.8)"></span>AH/高字节</span><span><span class="dot" style="background:rgba(251,191,36,.8)"></span>AL/低字节</span></div>
+        <div class="bits" id="wordBits"></div>
+      </div>
+      <div>
+        <div class="kv">起始地址 N = <span id="wordAddr">20000H</span>（字单元）</div>
+        <div class="mem-row"><div class="mem-addr" id="wordA0">20000H</div><div class="mem-cell lo" id="wordM0">20H</div><div style="color:var(--dim);font-size:12px">低地址 ← 低字节 AL</div></div>
+        <div class="mem-row"><div class="mem-addr" id="wordA1">20001H</div><div class="mem-cell hi" id="wordM1">4EH</div><div style="color:var(--dim);font-size:12px">高地址 ← 高字节 AH</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="quiz" id="quiz-s31"></div>
+</section>
+
+<section id="s32">
+  <h2 class="sec"><span class="num">3.2</span>DS 和 [address]</h2>
+  <p>CPU 要读写内存单元，必须先给出地址。8086 中，内存地址由<strong>段地址 + 偏移地址</strong>组成。<code>DS</code>（Data Segment）寄存器通常用来存放要访问数据的段地址。</p>
+  <div class="card">
+    <b class="key">[...] 的含义：</b><code>mov al,[0]</code> 中的 <code>[0]</code> 表示偏移地址为 0 的内存单元。CPU 会自动取 <code>DS</code> 中的数据作为段地址，访问 <code>DS:0</code>。
+  </div>
+  <div class="card red">
+    <b class="key">硬件限制：</b>8086 不支持把立即数直接送入段寄存器。不能写 <code>mov ds,1000H</code>，必须借助通用寄存器：
+    <pre class="mono" style="margin-top:8px;color:var(--text);white-space:pre-wrap">mov bx,1000H
+mov ds,bx        ; 正确：先送入 BX，再送入 DS
+mov al,[0]       ; AL ← DS:0 处的字节</pre>
+  </div>
+
+  <div class="sim" id="sim-ds">
+    <div class="sim-title">DS:[offset] 寻址模拟器</div>
+    <p class="lead">设置 DS 和偏移地址，观察物理地址计算，以及从“模拟内存”中读取字节/字的结果。</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0">
+      <label class="mono" style="color:var(--dim)">DS</label><input id="dsSeg" type="text" value="1000" maxlength="4">
+      <label class="mono" style="color:var(--dim)">偏移</label><input id="dsOff" type="text" value="0000" maxlength="4">
+      <button id="dsRun">读取</button>
+      <button data-ds="1000" data-off="0000">1000:0000</button>
+      <button data-ds="2000" data-off="0008">2000:0008</button>
+      <button data-ds="123B" data-off="0000">123B:0000</button>
+    </div>
+    <div id="dsErr" class="err"></div>
+    <div class="grid2" style="margin-top:10px">
+      <div>
+        <div class="kv">物理地址 = DS×16 + 偏移 = <span id="dsPhy">10000H</span></div>
+        <div class="kv">字节读取 <code>mov al,[offset]</code>：AL = <span id="dsByte">--</span></div>
+        <div class="kv">字读取 <code>mov ax,[offset]</code>：AX = <span id="dsWord">--</span> <span style="color:var(--dim);font-size:12px">(低地址→AL，高地址→AH)</span></div>
+      </div>
+      <div>
+        <div class="card cyan" style="margin:0"><b class="key">模拟内存说明：</b>这里用一小段预置数据模拟 DS 段内存。真实 8086 会访问实际物理内存；Debug 中可用 <code>D</code> 查看。</div>
+      </div>
+    </div>
+    <div id="dsMem" style="margin-top:12px"></div>
+  </div>
+
+  <div class="quiz" id="quiz-s32"></div>
+</section><section id="s33">
+  <h2 class="sec"><span class="num">3.3</span>字的传送</h2>
+  <p>8086 CPU 可以一次传送一个字（16 位）。当指令的目标或源是 16 位寄存器时，CPU 会进行字传送；当是 8 位寄存器时，进行字节传送。</p>
+  <div class="grid2">
+    <div class="card"><b class="key">字传送：</b><code>mov ax,[0]</code><br>将 DS:0 的字节送入 AL，将 DS:1 的字节送入 AH。一次读两个连续字节。</div>
+    <div class="card"><b class="key">字节传送：</b><code>mov al,[0]</code><br>只将 DS:0 的一个字节送入 AL，AH 不受影响。</div>
+  </div>
+  <div class="card amber"><b class="key">关键规则：</b>数据传送的宽度由<strong>寄存器</strong>决定。<code>AX</code> 是 16 位 → 字传送；<code>AL/AH</code> 是 8 位 → 字节传送。</div>
+  <div class="quiz" id="quiz-s33"></div>
+</section>
+
+<section id="s34">
+  <h2 class="sec"><span class="num">3.4</span>mov、add、sub 指令</h2>
+  <p><code>mov</code> 是最基本的传送指令，<code>add</code> 和 <code>sub</code> 是基本算术指令。它们都有两个操作数，结果通常写回第一个操作数。</p>
+  <h3>mov 的常见形式</h3>
+  <table class="table">
+    <tr><th>形式</th><th>示例</th><th>说明</th></tr>
+    <tr><td>寄存器 ← 数据</td><td><code>mov ax,8</code></td><td>立即数送入寄存器</td></tr>
+    <tr><td>寄存器 ← 寄存器</td><td><code>mov ax,bx</code></td><td>寄存器间传送</td></tr>
+    <tr><td>寄存器 ← 内存</td><td><code>mov ax,[0]</code></td><td>从 DS:偏移 读内存</td></tr>
+    <tr><td>内存 ← 寄存器</td><td><code>mov [0],ax</code></td><td>向 DS:偏移 写内存</td></tr>
+    <tr><td>段寄存器 ← 寄存器</td><td><code>mov ds,ax</code></td><td>段寄存器只能从通用寄存器/内存装入</td></tr>
+  </table>
+  <h3>add / sub</h3>
+  <pre class="mono" style="background:#0d141d;border:1px solid var(--line);padding:12px;border-radius:6px;white-space:pre-wrap">add ax,8        ; AX = AX + 8
+add ax,bx       ; AX = AX + BX
+sub ax,9        ; AX = AX - 9
+mov bx,2000H
+mov ds,bx
+add ax,[0]      ; AX = AX + DS:0 处的字</pre>
+
+  <div class="sim" id="sim-step">
+    <div class="sim-title">指令步进器（mov/add/sub + 内存访问）</div>
+    <p class="lead">单步执行下面的程序，观察 AX、BX、DS 和内存字单元的变化。默认 DS=1000H，内存中预置了一些数据。</p>
+    <div style="margin:8px 0">
+      <button id="stepRun">单步执行</button>
+      <button id="stepReset">重置</button>
+      <span class="mono" style="color:var(--dim);font-size:13px" id="stepInfo">准备就绪</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="kv">当前指令：<span id="stepCur">-</span></div>
+        <div class="kv">AX=<span id="stAx">0000H</span> &nbsp; BX=<span id="stBx">0000H</span> &nbsp; DS=<span id="stDs">1000H</span></div>
+        <div id="stepLog" class="mono" style="font-size:12.5px;color:var(--dim);margin-top:10px;max-height:180px;overflow:auto"></div>
+      </div>
+      <div>
+        <div class="kv">DS 段内存（部分）</div>
+        <div id="stepMem" class="mono" style="font-size:13px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="quiz" id="quiz-s34"></div>
+</section>
+
+<section id="s35">
+  <h2 class="sec"><span class="num">3.5</span>数据段</h2>
+  <p>我们可以将一段内存定义为<strong>数据段</strong>，把数据存放在其中，然后用 <code>DS</code> 存放该段的段地址，通过 <code>[偏移]</code> 访问数据。</p>
+  <div class="card">
+    <b class="key">例：</b>将 <code>123B0H~123BAH</code> 的内存当作数据段。段地址可设为 <code>123BH</code>（因为 123BH×16=123B0H），那么这段数据可以用 <code>[0]~[0AH]</code> 来访问。
+  </div>
+  <div class="card cyan">
+    <b class="key">注意：</b>同一段物理内存既可以当代码段、数据段，也可以当栈段——关键在于你把 CS、DS、SS 指向哪里，以及如何使用它。CPU 不会“认识”数据段，它只按寄存器给出的地址访问。
+  </div>
+  <div class="quiz" id="quiz-s35"></div>
+</section>
+
+<section id="s36">
+  <h2 class="sec"><span class="num">3.6-3.8</span>栈、SS:SP 与栈顶超界</h2>
+  <p><strong>栈</strong>是一种后进先出（LIFO, Last In First Out）的存储结构。8086 提供 <code>PUSH</code>（入栈）和 <code>POP</code>（出栈）指令，以<strong>字</strong>为单位操作。</p>
+
+  <div class="card">
+    <b class="key">SS:SP：</b>段寄存器 <code>SS</code> 存放栈段段地址，<code>SP</code> 存放栈顶偏移地址。任意时刻，<code>SS:SP</code> 指向<strong>栈顶元素</strong>。
+  </div>
+
+  <div class="grid2">
+    <div class="card amber"><b class="key">PUSH ax 的过程：</b><br>1. <code>SP = SP - 2</code><br>2. 将 AX 的内容送入 <code>SS:SP</code> 指向的字单元<br><span style="color:var(--dim)">先移动栈顶指针，再写入数据。</span></div>
+    <div class="card amber"><b class="key">POP ax 的过程：</b><br>1. 将 <code>SS:SP</code> 指向的字单元送入 AX<br>2. <code>SP = SP + 2</code><br><span style="color:var(--dim)">先读出数据，再移动栈顶指针。</span></div>
+  </div>
+
+  <div class="img-box">
+    <img src="images/fig03-stack.png" alt="教材图：栈的工作过程">
+    <div class="cap">教材图：栈的工作过程（来源：本地教材配图 <code>images/fig03-stack.png</code>）</div>
+  </div>
+  <div class="img-box">
+    <img src="images/commons-lifo-stack.svg" alt="LIFO 栈 push/pop 示意图（Wikimedia Commons）" style="max-width:520px;background:#fff">
+    <div class="cap">补充图：LIFO 栈的 push/pop 抽象示意。来源：Wikimedia Commons，Alhadis（基于 Maxtremus），<a href="https://commons.wikimedia.org/wiki/File:Lifo_stack.svg" target="_blank" rel="noopener">File:Lifo_stack.svg</a>，CC0 1.0。</div>
+  </div>
+
+  <div class="card red">
+    <b class="key">栈顶超界问题：</b>8086 CPU <strong>不检查</strong>栈顶是否越界。push 太多会覆盖栈段之外的数据，pop 太多会读到不属于栈的数据。程序员必须自己规划栈空间大小，避免越界。
+  </div>
+
+  <div class="sim" id="sim-stack">
+    <div class="sim-title">栈动画模拟器（SS:SP / PUSH / POP）</div>
+    <p class="lead">观察入栈和出栈时 SP 如何变化、数据如何写入/读出。栈向低地址方向增长。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0">
+      <label class="mono" style="color:var(--dim)">AX</label><input id="stkAx" type="text" value="2266" maxlength="4" style="width:90px">
+      <button id="stkPush">PUSH AX</button>
+      <button id="stkPop">POP AX</button>
+      <button id="stkReset">重置</button>
+      <button id="stkOverflow" class="amber-b">演示越界风险</button>
+    </div>
+    <div id="stkErr" class="err"></div>
+    <div class="stack-wrap" style="margin-top:12px">
+      <div>
+        <div class="kv">SS = <span id="stkSS">1000H</span> &nbsp; SP = <span id="stkSP">0010H</span></div>
+        <div class="kv">栈顶物理地址 = <span id="stkPhy">10010H</span></div>
+        <div class="kv">AX = <span id="stkAxVal">2266H</span></div>
+        <div class="kv">最近操作：<span id="stkOp">空栈，SS:SP 指向栈底上方</span></div>
+      </div>
+      <div class="stack-mem" id="stkMem"></div>
+    </div>
+    <div class="hint">提示：push 后内存单元的内容不会因为“逻辑上出栈”而被清除，pop 只是读取并移动 SP；但该位置已不在当前栈顶之上。</div>
+  </div>
+
+  <div class="quiz" id="quiz-s36"></div>
+</section><section id="s39">
+  <h2 class="sec"><span class="num">3.9</span>push、pop 指令</h2>
+  <p><code>push</code> 和 <code>pop</code> 是栈操作指令，基本格式如下。注意它们操作的对象必须是 <strong>16 位</strong>的。</p>
+  <table class="table">
+    <tr><th>指令</th><th>示例</th><th>说明</th></tr>
+    <tr><td><code>push 寄存器</code></td><td><code>push ax</code></td><td>将寄存器中的字压入栈</td></tr>
+    <tr><td><code>push 段寄存器</code></td><td><code>push ds</code></td><td>将段寄存器压入栈</td></tr>
+    <tr><td><code>push 内存单元</code></td><td><code>push [0]</code></td><td>将 DS:0 处的字压入栈（CPU 如何知道是字？由 push 指令本身决定）</td></tr>
+    <tr><td><code>pop 寄存器</code></td><td><code>pop ax</code></td><td>从栈顶弹出字到寄存器</td></tr>
+    <tr><td><code>pop 段寄存器</code></td><td><code>pop es</code></td><td>从栈顶弹出字到段寄存器</td></tr>
+    <tr><td><code>pop 内存单元</code></td><td><code>pop [0]</code></td><td>从栈顶弹出字到 DS:0 处</td></tr>
+  </table>
+  <div class="card red"><b class="key">易错点：</b>不能写 <code>push al</code> 或 <code>pop al</code>，因为栈操作以字（16 位）为单位。8086 没有字节 push/pop。</div>
+  <div class="card cyan"><b class="key">本质：</b>push/pop 是一种特殊的内存访问指令。它们访问的内存单元地址不是由 <code>[address]</code> 显式给出，而是由 <code>SS:SP</code> 隐含给出。</div>
+  <div class="quiz" id="quiz-s39"></div>
+</section>
+
+<section id="s310">
+  <h2 class="sec"><span class="num">3.10</span>栈段</h2>
+  <p>我们可以将一段内存当作<strong>栈段</strong>来使用。将一段长度为 N（N≤64KB）的内存作为栈段时，把 <code>SS</code> 设为段地址，并把 <code>SP</code> 初始化为栈底之上的偏移。</p>
+  <div class="card">
+    <b class="key">例：</b>将 10000H~1000FH 这段空间当作栈段（16 字节，最多 8 个字）。<br>
+    <code>SS = 1000H</code>，空栈时 <code>SP = 0010H</code>。<br>
+    第一次 <code>push</code> 后，SP 变为 000EH，数据写入 1000:000EH。
+  </div>
+  <div class="card amber"><b class="key">一个段的最大容量：</b>栈段和数据段一样，最大都是 64KB（偏移地址 16 位，0~FFFFH）。但实际使用中要根据需要合理设置，避免栈越界。</div>
+  <div class="card red"><b class="key">再强调：</b>栈空时 <code>SS:SP</code> 指向栈空间最高地址单元的<strong>下一个单元</strong>。如果栈空间是 10000H~1000FH，则空栈 SP=0010H，而不是 000FH。</div>
+  <div class="quiz" id="quiz-s310"></div>
+</section>
+
+<section id="detect">
+  <h2 class="sec"><span class="num">检测</span>检测点 3.1 / 3.2（互动版）</h2>
+  <p class="lead">把教材检测点改成可自测的形式。先自己推一遍，再点“显示答案”。</p>
+
+  <div class="card">
+    <b class="key">检测点 3.1（1）</b>
+    <p style="margin:8px 0">内存 <code>0000:0000</code> 起的内容为：<code>70 80 F0 30 EF 60 30 E2 - 00 80 80 12 66 20 22 60</code>。程序执行前 AX=0,BX=0，执行：</p>
+    <pre class="mono" style="white-space:pre-wrap;background:#0d141d;padding:10px;border-radius:6px;border:1px solid var(--line)">mov ax,1
+mov ds,ax
+mov ax,[0000]   ; AX = ?
+mov bx,[0001]   ; BX = ?
+mov ax,bx       ; AX = ?
+mov ax,[0000]   ; AX = ?
+mov bx,[0002]   ; BX = ?
+add ax,bx       ; AX = ?
+add ax,[0004]   ; AX = ?
+mov ax,0        ; AX = ?
+mov al,[0002]   ; AX = ?
+mov bx,0        ; BX = ?
+mov bl,[000C]   ; BX = ?
+add al,bl       ; AX = ?</pre>
+    <details><summary>显示答案</summary>
+      <div class="answer mono" style="white-space:pre-wrap">DS=0001H，因此 [0000] 对应物理地址 00010H，即第二行第一个字节。
+00010H: 62 26 E6 D6 CC 2E 3C 3B AB BA 00 00 26 06 66 88
+
+mov ax,[0000] → AX=2662H
+mov bx,[0001] → BX=E626H
+mov ax,bx     → AX=E626H
+mov ax,[0000] → AX=2662H
+mov bx,[0002] → BX=D6E6H
+add ax,bx     → AX=FD48H
+add ax,[0004] → AX=C14H  (FD48H + 2ECCH = 12C14H，16 位寄存器保留低 16 位 C14H，进位 CF=1)
+mov ax,0      → AX=0000H
+mov al,[0002] → AX=00E6H
+mov bx,0      → BX=0000H
+mov bl,[000C] → BX=0026H
+add al,bl     → AX=000CH</div>
+    </details>
+  </div>
+
+  <div class="card">
+    <b class="key">检测点 3.2（2）</b>
+    <p style="margin:8px 0">补全指令，使其能将 10000H~1000FH 中的 8 个字逆序拷贝到 20000H~2000FH：</p>
+    <pre class="mono" style="white-space:pre-wrap;background:#0d141d;padding:10px;border-radius:6px;border:1px solid var(--line)">mov ax,1000H
+mov ds,ax
+mov ax,2000H
+mov ss,ax
+mov sp,____
+push [0]
+push [2]
+push [4]
+push [6]
+push [8]
+push [A]
+push [C]
+push [E]</pre>
+    <details><summary>显示答案</summary>
+      <div class="answer">应填 <code>0010H</code>。栈空间 20000H~2000FH 共 16 字节，空栈时 SP 指向栈底上方，即 <code>0010H</code>。依次 push 1000:0~1000:E 的字，会让它们以逆序出现在 2000:0~2000:F。</div>
+    </details>
+  </div>
+
+  <div class="quiz" id="quiz-detect"></div>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速览</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">字的存储：</b>字占两个连续字节；小端序：低地址存低字节，高地址存高字节。</div>
+    <div class="card"><b class="key">DS:[address]：</b>DS 提供数据段段地址，[offset] 提供偏移；段寄存器不能直接接收立即数。</div>
+    <div class="card"><b class="key">字/字节传送：</b>由寄存器宽度决定。<code>mov ax,[0]</code> 读字，<code>mov al,[0]</code> 读字节。</div>
+    <div class="card"><b class="key">mov/add/sub：</b>两个操作数，结果写回第一个操作数；支持寄存器、内存、立即数的常见组合。</div>
+    <div class="card"><b class="key">栈 SS:SP：</b>SS:SP 指向栈顶。<code>push</code>：SP-=2 再写；<code>pop</code>：先读再 SP+=2。</div>
+    <div class="card red"><b class="key">栈越界：</b>8086 不检查栈越界；程序员必须自己保证栈空间安全。</div>
+  </div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第三章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px">图片来源：<a href="https://commons.wikimedia.org/wiki/File:32bit-Endianess.svg" target="_blank" rel="noopener">32bit-Endianess.svg</a>（Aeroid，CC BY-SA 4.0，Wikimedia Commons）；<a href="https://commons.wikimedia.org/wiki/File:Lifo_stack.svg" target="_blank" rel="noopener">Lifo_stack.svg</a>（Alhadis/Maxtremus，CC0 1.0，Wikimedia Commons）；<code>fig03-stack.png</code> 为本地教材配图。</p>
+  
+  <p style="margin-top:8px"><a href="汇编语言第二章-寄存器-交互学习.html">← 第二章</a> · <a href="汇编语言第四章-第一个程序-交互学习.html">第四章 →</a></p>
+</footer>
+</main>
+
+<script src="common.js"></script>
+<script>
+function toHex(n, w) { var s = (n >>> 0).toString(16).toUpperCase(); return ('00000000' + s).slice(-w); }
+function toBin16(n) { var s = (n & 0xFFFF).toString(2); s = ('0000000000000000' + s).slice(-16); return s.slice(0,4)+' '+s.slice(4,8)+' '+s.slice(8,12)+' '+s.slice(12,16); }
+function parseHex(s, maxLen) { s = (s||'').trim(); var re = new RegExp('^[0-9A-Fa-f]{1,'+maxLen+'}$'); if (!re.test(s)) return null; return parseInt(s, 16); }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];}); }
+
+/* Word sim */
+function initWordSim(){
+  var val = 0x4E20;
+  function render(){
+    var ah=(val>>8)&0xFF, al=val&0xFF;
+    document.getElementById('wordAx').textContent=toHex(val,4)+'H';
+    document.getElementById('wordAh').textContent=toHex(ah,2)+'H';
+    document.getElementById('wordAl').textContent=toHex(al,2)+'H';
+    document.getElementById('wordBin').textContent=toBin16(val);
+    document.getElementById('wordM0').textContent=toHex(al,2)+'H';
+    document.getElementById('wordM1').textContent=toHex(ah,2)+'H';
+    var bits=document.getElementById('wordBits'); bits.innerHTML='';
+    var g1=document.createElement('div'); g1.className='bitgroup hi';
+    var g2=document.createElement('div'); g2.className='bitgroup lo';
+    for(var i=15;i>=8;i--){var b=document.createElement('div'); b.className='bit'+(((val>>i)&1)?' on':''); b.textContent=((val>>i)&1); g1.appendChild(b);} 
+    for(var j=7;j>=0;j--){var b2=document.createElement('div'); b2.className='bit'+(((val>>j)&1)?' on':''); b2.textContent=((val>>j)&1); g2.appendChild(b2);} 
+    bits.appendChild(g1); bits.appendChild(g2);
+  }
+  function err(msg){var e=document.getElementById('wordErr'); e.textContent=msg; e.style.display=msg?'block':'none';}
+  document.getElementById('wordSet').addEventListener('click', function(){
+    var p=parseHex(document.getElementById('wordInput').value,4);
+    if(p===null){err('请输入 1~4 位十六进制数（0-9,A-F），例如 4E20。');return;}
+    err(''); val=p; render();
+  });
+  document.querySelectorAll('[data-word]').forEach(function(btn){btn.addEventListener('click',function(){val=parseInt(btn.getAttribute('data-word'),16); document.getElementById('wordInput').value=toHex(val,4); err(''); render();});});
+  render();
+}
+
+/* DS sim */
+var dsMemData = {};
+function initDsMem(){ dsMemData = {}; var base=0; var bytes=[0x23,0x11,0x66,0x22,0xBE,0x0F,0x89,0xC3,0x00,0x00,0x12,0x34,0x56,0x78,0x9A,0xBC]; for(var i=0;i<bytes.length;i++) dsMemData[i]=bytes[i]; }
+function initDsSim(){
+  initDsMem();
+  function err(msg){var e=document.getElementById('dsErr'); e.textContent=msg; e.style.display=msg?'block':'none';}
+  function render(ds,off){
+    var phy=((ds*16)+off)&0xFFFFF;
+    document.getElementById('dsPhy').textContent=toHex(phy,5)+'H ('+toHex(ds,4)+'0H + '+toHex(off,4)+'H)';
+    var b0=dsMemData[off]!==undefined?dsMemData[off]:0;
+    var b1=dsMemData[off+1]!==undefined?dsMemData[off+1]:0;
+    document.getElementById('dsByte').textContent=toHex(b0,2)+'H';
+    document.getElementById('dsWord').textContent=toHex((b1<<8)|b0,4)+'H (AL='+toHex(b0,2)+'H, AH='+toHex(b1,2)+'H)';
+    var box=document.getElementById('dsMem'); var html='<div class="kv">DS='+toHex(ds,4)+'H 段内预置数据（示意）</div>';
+    for(var i=0;i<16;i+=2){ var a0=i,a1=i+1; var v0=dsMemData[a0],v1=dsMemData[a1]; var cls0=(off===a0)?'mem-cell lo sp':'mem-cell'; var cls1=(off+1===a1 && off===a0)?'mem-cell hi sp':(off===a1?'mem-cell sp':'mem-cell hi');
+      html+='<div class="mem-row"><div class="mem-addr">'+toHex(ds,4)+':'+toHex(a0,4)+'</div><div class="'+cls0+'">'+toHex(v0,2)+'H</div><div class="mem-addr" style="width:70px">'+toHex(ds,4)+':'+toHex(a1,4)+'</div><div class="'+cls1+'">'+toHex(v1,2)+'H</div><div style="color:var(--dim);font-size:12px">字['+toHex(a0,4)+']='+toHex((v1<<8)|v0,4)+'H</div></div>'; }
+    box.innerHTML=html;
+  }
+  document.getElementById('dsRun').addEventListener('click',function(){ var ds=parseHex(document.getElementById('dsSeg').value,4), off=parseHex(document.getElementById('dsOff').value,4); if(ds===null||off===null){err('DS 和偏移都必须是 1~4 位十六进制数。');return;} err(''); render(ds,off); });
+  document.querySelectorAll('[data-ds]').forEach(function(btn){btn.addEventListener('click',function(){document.getElementById('dsSeg').value=btn.getAttribute('data-ds'); document.getElementById('dsOff').value=btn.getAttribute('data-off'); document.getElementById('dsRun').click();});});
+  render(0x1000,0);
+}
+
+/* Stepper */
+function initStepper(){
+  var prog=[
+    {asm:'mov ax,1000H', run:function(s){s.ax=0x1000;}},
+    {asm:'mov ds,ax', run:function(s){s.ds=s.ax;}},
+    {asm:'mov ax,[0]', run:function(s){s.ax=readWord(s,0);}},
+    {asm:'mov bx,[2]', run:function(s){s.bx=readWord(s,2);}},
+    {asm:'add ax,bx', run:function(s){s.ax=(s.ax+s.bx)&0xFFFF;}},
+    {asm:'sub ax,1', run:function(s){s.ax=(s.ax-1)&0xFFFF;}},
+    {asm:'mov [4],ax', run:function(s){writeWord(s,4,s.ax);}},
+  ];
+  var state, ip, log;
+  function readWord(s,off){var b0=s.mem[off]||0,b1=s.mem[off+1]||0; return (b1<<8)|b0;}
+  function writeWord(s,off,v){s.mem[off]=v&0xFF; s.mem[off+1]=(v>>8)&0xFF;}
+  function reset(){ state={ax:0,bx:0,ds:0x1000,mem:{0:0x23,1:0x11,2:0x66,3:0x22,4:0x00,5:0x00,6:0x00,7:0x00}}; ip=0; log=[]; render('已重置。'); }
+  function render(msg){
+    document.getElementById('stepCur').textContent=ip<prog.length?prog[ip].asm:'(程序结束)';
+    document.getElementById('stAx').textContent=toHex(state.ax,4)+'H';
+    document.getElementById('stBx').textContent=toHex(state.bx,4)+'H';
+    document.getElementById('stDs').textContent=toHex(state.ds,4)+'H';
+    document.getElementById('stepInfo').textContent=msg;
+    var mem=''; for(var i=0;i<8;i+=2){mem+=toHex(state.ds,4)+':'+toHex(i,4)+'  '+toHex(state.mem[i]||0,2)+' '+toHex(state.mem[i+1]||0,2)+'  (字='+toHex(readWord(state,i),4)+'H)<br>'; }
+    document.getElementById('stepMem').innerHTML=mem;
+    document.getElementById('stepLog').innerHTML=log.map(function(x,i){return (i+1)+'. '+esc(x);}).join('<br>');
+  }
+  document.getElementById('stepRun').addEventListener('click',function(){ if(ip>=prog.length){render('程序已结束，请重置。');return;} var ins=prog[ip]; ins.run(state); log.push(ins.asm+'  => AX='+toHex(state.ax,4)+'H BX='+toHex(state.bx,4)+'H DS='+toHex(state.ds,4)+'H'); ip++; render(ip<prog.length?'已执行：'+ins.asm:'执行完成。'); });
+  document.getElementById('stepReset').addEventListener('click',reset);
+  reset();
+}
+
+/* Stack sim */
+function initStackSim(){
+  var ss=0x1000, sp=0x0010, ax=0x2266, mem={};
+  var minSp=0x0000, maxSp=0x0010;
+  function err(msg){var e=document.getElementById('stkErr'); e.textContent=msg; e.style.display=msg?'block':'none';}
+  function phy(){return ((ss*16)+sp)&0xFFFFF;}
+  function render(op){
+    document.getElementById('stkSS').textContent=toHex(ss,4)+'H';
+    document.getElementById('stkSP').textContent=toHex(sp,4)+'H';
+    document.getElementById('stkPhy').textContent=toHex(phy(),5)+'H';
+    document.getElementById('stkAxVal').textContent=toHex(ax,4)+'H';
+    document.getElementById('stkOp').textContent=op;
+    var html='';
+    for(var a=maxSp; a>=Math.max(0,minSp-4); a-=2){
+      var val = mem[a];
+      var isTop = (a===sp);
+      var cls = 'box'+(isTop?' top':'')+(val!==undefined?' data':'');
+      var ptr = isTop?'← SS:SP':'';
+      html += '<div class="stack-cell"><div class="addr">'+toHex(ss,4)+':'+toHex(a,4)+'</div><div class="'+cls+'">'+(val!==undefined?toHex(val,4)+'H':'----')+'</div><div class="ptr">'+ptr+'</div></div>';
+    }
+    document.getElementById('stkMem').innerHTML=html;
+  }
+  function readAx(){ var p=parseHex(document.getElementById('stkAx').value,4); if(p===null){err('AX 必须是 1~4 位十六进制数。'); return null;} err(''); ax=p; return p; }
+  document.getElementById('stkPush').addEventListener('click',function(){
+    var v=readAx(); if(v===null) return;
+    if (sp<=minSp){ err('警告：SP 已到模拟栈空间上边界，再 push 会越界覆盖其他数据（真实 8086 不会阻止）。'); return; }
+    sp=(sp-2)&0xFFFF; mem[sp]=ax; render('PUSH AX：SP 先减 2 → '+toHex(sp,4)+'H，再把 AX='+toHex(ax,4)+'H 写入 SS:SP。');
+  });
+  document.getElementById('stkPop').addEventListener('click',function(){
+    if (sp>=maxSp){ err('警告：当前为空栈或已到栈底，再 pop 会越界读取非栈数据。'); return; }
+    var v=mem[sp]; if(v===undefined) v=0;
+    ax=v; document.getElementById('stkAx').value=toHex(ax,4);
+    render('POP AX：先从 SS:SP 读出 '+toHex(v,4)+'H 到 AX，再 SP 加 2。');
+    sp=(sp+2)&0xFFFF;
+    render('POP AX 完成：AX='+toHex(ax,4)+'H，SP 现在为 '+toHex(sp,4)+'H。');
+  });
+  document.getElementById('stkReset').addEventListener('click',function(){sp=0x0010; ax=0x2266; mem={}; err(''); document.getElementById('stkAx').value='2266'; render('空栈，SS:SP 指向栈底上方。');});
+  document.getElementById('stkOverflow').addEventListener('click',function(){sp=0x0000; mem[0]=0xDEAD; err('演示：SP 已到 0000H，继续 push 会使 SP 回绕/越界，覆盖非栈区域。8086 不会报错，这很危险。'); render('越界风险演示：不要继续 push。');});
+  render('空栈，SS:SP 指向栈底上方。');
+}
+
+var QUIZ = {
+  'quiz-s31': [
+    {q:'8086 中，一个 16 位字在内存中存放时，哪个字节在低地址？', options:['高位字节','低位字节','两个字节随机','由 DS 决定'], answer:1, explain:'小端序规则：低位字节存低地址，高位字节存高地址。'},
+    {q:'若 20000H 单元为 20H，20001H 单元为 4EH，则 20000H 地址字单元中的字是？', options:['204EH','4E20H','2020H','4E4EH'], answer:1, explain:'低地址 20000H 是低字节 20H，高地址 20001H 是高字节 4EH，所以字是 4E20H。'},
+    {q:'“N 地址字单元”表示什么？', options:['只表示 N 这个字节','从 N 开始的两个连续字节组成的字','从 N 开始的四个字节','N 和 N-1 两个字节'], answer:1, explain:'字单元由起始地址 N 和 N+1 两个连续字节组成，起始地址为 N。'}
+  ],
+  'quiz-s32': [
+    {q:'执行 mov al,[0] 时，CPU 默认使用哪个段寄存器作为段地址？', options:['CS','SS','DS','ES'], answer:2, explain:'[address] 这种内存访问默认段地址来自 DS。'},
+    {q:'8086 中，以下哪条写法是错误的？', options:['mov ds,ax','mov ax,1000H','mov ds,1000H','mov al,[0]'], answer:2, explain:'8086 不支持将立即数直接送入段寄存器，必须通过通用寄存器中转。'},
+    {q:'若 DS=1000H，执行 mov al,[5]，物理地址是？', options:['10005H','10050H','00005H','50001H'], answer:0, explain:'物理地址=DS×16+偏移=10000H+0005H=10005H。'}
+  ],
+  'quiz-s33': [
+    {q:'mov ax,[0] 与 mov al,[0] 的主要区别是？', options:['段地址不同','传送宽度不同：字/字节','偏移地址不同','都一样'], answer:1, explain:'AX 是 16 位寄存器，一次传送一个字；AL 是 8 位寄存器，一次传送一个字节。'},
+    {q:'执行 mov ax,[0] 时，DS:0 的字节会进入哪个寄存器？', options:['AH','AL','AX 高8位不变','BX'], answer:1, explain:'低地址字节进入 AL，高地址字节（DS:1）进入 AH。'},
+    {q:'若要把 DS:10H 处的一个字读入 BX，应使用？', options:['mov bl,[10H]','mov bx,[10H]','mov bx,10H','mov [10H],bx'], answer:1, explain:'读一个字到 16 位寄存器 BX，使用 mov bx,[10H]。'}
+  ],
+  'quiz-s34': [
+    {q:'add ax,bx 执行后，结果存放在哪里？', options:['BX','AX','内存','DS'], answer:1, explain:'add/sub 的结果写回第一个操作数，这里是 AX。'},
+    {q:'下列哪种 mov 形式是合法的？', options:['mov ds,1000H','mov [0],[1]','mov ax,[0]','mov 1,ax'], answer:2, explain:'mov ax,[0] 是寄存器←内存单元，合法；内存到内存、立即数到段寄存器、立即数作目的操作数都不合法。'},
+    {q:'mov bx,2000H; mov ds,bx; add ax,[0] 的含义是？', options:['AX = AX + 0','AX = AX + 2000H','AX = AX + DS:0 处的字','DS = AX + [0]'], answer:2, explain:'先设置 DS=2000H，再把 DS:0 处的字加到 AX。'}
+  ],
+  'quiz-s35': [
+    {q:'把一段内存当作数据段时，通常用哪个寄存器指向它的段地址？', options:['CS','DS','IP','SP'], answer:1, explain:'数据段通常由 DS 指向段地址，用 [offset] 访问其中数据。'},
+    {q:'若要把 123B0H~123BAH 当作数据段，DS 可设为？', options:['123BH','123B0H','0123H','123BAH'], answer:0, explain:'123BH×16=123B0H，所以 DS=123BH 时，[0]~[A] 对应 123B0H~123BAH。'},
+    {q:'CPU 会自动把某段内存当作数据段吗？', options:['会，按内存内容判断','会，按指令判断','不会，取决于 DS 和程序如何访问','只有 Debug 会'], answer:2, explain:'内存“身份”由程序如何使用决定；CPU 只按寄存器给出的地址访问。'}
+  ],
+  'quiz-s36': [
+    {q:'栈的存取原则是？', options:['FIFO','LIFO','随机访问','按地址大小'], answer:1, explain:'栈是后进先出（LIFO）。'},
+    {q:'执行 push ax 时，正确的顺序是？', options:['先写入再 SP-=2','先 SP-=2 再写入','先 SP+=2 再写入','先读出再 SP-=2'], answer:1, explain:'push：SP 先减 2，然后把数据写入 SS:SP 指向的字单元。'},
+    {q:'执行 pop ax 时，正确的顺序是？', options:['先 SP-=2 再读','先读后 SP+=2','先写后 SP+=2','先 SP+=2 再读'], answer:1, explain:'pop：先从 SS:SP 读出数据，再 SP 加 2。'},
+    {q:'8086 对栈顶越界的处理是？', options:['自动报错','自动扩容','不检查，可能覆盖/读取其他数据','自动清零'], answer:2, explain:'8086 不检查栈越界，程序员必须自己规划栈空间。'}
+  ],
+  'quiz-s39': [
+    {q:'下列哪条指令是非法的（8086）？', options:['push ax','push ds','push [0]','push al'], answer:3, explain:'push/pop 以字为单位，不能对 8 位寄存器 AL 操作。'},
+    {q:'push [0] 访问的内存地址由谁提供段地址？', options:['CS','DS','SS','ES'], answer:1, explain:'[0] 是数据段偏移地址，默认段地址来自 DS；而写入栈的位置由 SS:SP 决定。'},
+    {q:'push/pop 本质上是？', options:['只操作寄存器','特殊的内存访问，栈地址由 SS:SP 给出','只操作端口','只操作 CS:IP'], answer:1, explain:'push/pop 是隐含使用 SS:SP 的内存访问指令。'}
+  ],
+  'quiz-s310': [
+    {q:'将 10000H~1000FH 作为栈段，SS=1000H，则空栈时 SP 应为？', options:['000FH','0010H','0000H','0011H'], answer:1, explain:'空栈时 SP 指向栈空间最高地址单元的下一个单元，即 000FH+1=0010H。'},
+    {q:'栈段的最大容量理论上是？', options:['1KB','32KB','64KB','1MB'], answer:2, explain:'偏移地址 16 位，最大寻址 64KB。'},
+    {q:'一个内存段能否既当数据段又当栈段？', options:['绝对不能','可以，但要由程序正确设置 DS/SS/SP 并避免冲突','只能在 Debug 中','只能在实模式外'], answer:1, explain:'内存身份由寄存器和程序使用方式决定；同一段可被不同用途使用，但必须避免冲突。'}
+  ],
+  'quiz-detect': [
+    {q:'检测点 3.1 中设置 DS=1 后，mov ax,[0000] 访问的物理地址是？', options:['00000H','00001H','00010H','10000H'], answer:2, explain:'DS=0001H，偏移0000H，物理地址=0001H×16+0000H=00010H。'},
+    {q:'检测点 3.2 中，空栈 SP 应设为 0010H 的原因是？', options:['SP 必须是 0010H','栈空间最高地址是 000FH，空栈指向其下一个单元','因为有 8 个字','因为 DS=1000H'], answer:1, explain:'栈空间 10000H~1000FH 的最高偏移是 000FH，空栈时 SP=000FH+1=0010H。'}
+  ]
+};
+
+initWordSim();
+initDsSim();
+initStepper();
+initStackSim();
+Object.keys(QUIZ).forEach(function(k){renderQuiz(k, QUIZ[k]);});
+
+(function(){
+  var links=document.querySelectorAll('nav a[data-anchor]');
+  var obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle('active',a.getAttribute('data-anchor')===e.target.id);});}});},{rootMargin:'-30% 0px -60% 0px'});
+  document.querySelectorAll('section[id]').forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>

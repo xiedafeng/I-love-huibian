@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第十七章 BIOS键盘输入和磁盘读写 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+.kv2{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;font-family:var(--mono);font-size:12.5px}
+.kv2 .b{border:1px solid var(--line);background:#151d27;padding:6px 9px;border-radius:4px;text-align:center;min-width:72px}
+.kv2 .b .n{color:var(--dim);font-size:11px;display:block}.kv2 .b .v{color:var(--accent-cyan)}
+</style>
+</head>
+<body data-next="">
+<nav id="sidebar">
+  <div class="logo">ASM · CH17</div>
+  <div class="logo-sub">BIOS 键盘与磁盘</div>
+  <a href="#s171">17.1 int 9 与键盘缓冲区</a>
+  <a href="#s172">17.2 int 16H 读缓冲区</a>
+  <a href="#s173">17.3 字符串输入</a>
+  <a href="#s174">17.4 int 13H 磁盘读写</a>
+  <a href="#s17lab">实验 17 逻辑扇区</a>
+  <a href="#s17design">课程设计 2</a>
+  <a href="#summary">本章小结</a>
+</nav>
+<main>
+<h1>第十七章　使用 BIOS 进行键盘输入和磁盘读写</h1>
+<p class="subtitle">一句话概括：BIOS 的 <code>int 16H</code> 提供<strong>键盘缓冲区</strong>访问，<code>int 13H</code> 提供<strong>磁盘扇区读写</strong>；掌握它们，就能写出“可交互”的程序。</p>
+
+<section id="s171">
+  <h2 class="sec"><span class="num">17.1</span>int 9 中断例程对键盘输入的处理</h2>
+  <ul>
+    <li>BIOS 的 <code>int 9</code> 例程把扫描码转成 ASCII（或扩展码），存入<strong>键盘缓冲区</strong>：<code>0040:001EH ~ 0040:003DH</code>，共 <strong>32 字节</strong>，是<strong>循环队列</strong>。</li>
+    <li><code>0040:001AH</code> 存<strong>队首</strong>指针，<code>0040:001CH</code> 存<strong>队尾</strong>指针；两者相等表示缓冲区<strong>空</strong>。</li>
+    <li>状态字节 <code>0040:0017H</code> 记录 Shift / Ctrl / Alt / CapsLock 等状态。</li>
+  </ul>
+  <div class="card amber"><b class="key">为什么要缓冲区：</b>按键是随机的，程序不可能一直在端口上等。BIOS 先把字符存进队列，程序需要时再取——这就是“输入缓冲”的意义。</div>
+  <div class="quiz" id="quiz-s171"></div>
+</section>
+
+<section id="s172">
+  <h2 class="sec"><span class="num">17.2</span>使用 int 16H 读取键盘缓冲区</h2>
+  <pre class="code">; (ah)=0：从缓冲区读一个字符（缓冲区空则等待）
+mov ah,0
+int 16H          ; 返回：ah = 扫描码，al = ASCII 码
+
+; (ah)=1：查询缓冲区是否有字符（不等待）
+mov ah,1
+int 16H          ; 返回：ZF=0 有字符（ah/al 给出），ZF=1 表示空</pre>
+  <div class="card"><b class="key">比直接读端口简单：</b><code>int 16H</code> 已经由 BIOS 处理好了扫描码转换和缓冲区管理。<code>ah=0</code> 会等待按键，<code>ah=1</code> 只查询不等待。</div>
+
+  <h3>检测点 17.1</h3>
+  <p>判断正误：“在 <code>int 16H</code> 中断例程中，一定有设置 <code>IF = 1</code> 的指令。”</p>
+  <details style="background:#0f1620;border:1px solid var(--line);padding:10px;border-radius:6px;margin-top:8px">
+    <summary style="cursor:pointer;color:var(--accent-amber)">参考答案</summary>
+    <p style="margin-top:8px"><strong>对。</strong>进入中断例程时 CPU 已把 <code>IF</code> 清 0；而 <code>int 16H</code> 的 0 号功能在缓冲区为空时要<strong>等待</strong>按键，只有让 <code>IF=1</code>，键盘中断才能把新字符放进缓冲区，程序才可能继续。所以 <code>int 16H</code> 例程内部一定有开中断指令。</p>
+  </details>
+
+  <div class="sim" id="sim-bioscall">
+    <div class="sim-title">BIOS 键盘 / 磁盘调用速查与代码生成</div>
+    <div class="row">
+      <label>功能</label>
+      <select id="bcSel">
+        <option value="k0">int 16H / AH=0 读字符（等待）</option>
+        <option value="k1">int 16H / AH=1 查询缓冲区</option>
+        <option value="d2">int 13H / AH=2 读扇区</option>
+        <option value="d3">int 13H / AH=3 写扇区</option>
+      </select>
+      <button id="bcGen">生成代码</button>
+    </div>
+    <div class="out" id="bcOut"></div>
+  </div>
+  <div class="quiz" id="quiz-s172"></div>
+</section>
+
+<section id="s173">
+  <h2 class="sec"><span class="num">17.3</span>字符串的输入</h2>
+  <p>典型需求：从键盘输入一个字符串，回车结束、可退格，并显示在屏幕上。</p>
+  <div class="grid2">
+    <div class="card"><b class="key">循环读字符</b><br>反复调用 <code>int 16H</code>（<code>ah=0</code>）读字符；回车 <code>0DH</code> 结束；退格 <code>08H</code> 时光标回退、用空格覆盖、再回退。</div>
+    <div class="card amber"><b class="key">存入与显示</b><br>其他字符写入显存 <code>B800H</code> 并让光标前进；同时存入字符数组（如 <code>db 128 dup(0)</code>），最后以 0 结尾。</div>
+  </div>
+  <pre class="code">; 处理逻辑（伪码）
+again:  mov ah,0
+        int 16H             ; al = ASCII, ah = 扫描码
+        cmp al,0DH
+        je  done            ; 回车结束
+        cmp al,08H
+        je  backspace       ; 退格处理
+        ; 存入缓冲区并显示
+        jmp again
+done:   mov byte ptr [si],0 ; 0 结尾</pre>
+  <div class="quiz" id="quiz-s173"></div>
+</section>
+
+<section id="s174">
+  <h2 class="sec"><span class="num">17.4</span>应用 int 13H 对磁盘进行读写</h2>
+  <pre class="code">; 读扇区：(ah)=2    写扇区：(ah)=3
+; al = 扇区数（1~128）
+; ch = 磁道号（柱面号）低 8 位
+; cl = 扇区号（低 6 位，从 1 开始）+ 柱面号高 2 位
+; dh = 磁头号（面号）
+; dl = 驱动器号（0=软盘A，80H=硬盘C）
+; es:bx = 数据缓冲区地址
+mov ax,0
+mov es,ax
+mov bx,200H
+mov al,1
+mov ch,0
+mov cl,1
+mov dh,0
+mov dl,0
+mov ah,2
+int 13H</pre>
+  <div class="card red"><b class="key">危险操作：</b>读/写失败时 <code>CF=1</code>，<code>AH</code> 返回错误码；成功 <code>CF=0</code>。直接读写磁盘扇区可能破坏文件系统，<strong>实验时只在软盘或镜像文件上做</strong>，千万不要向硬盘乱写。</div>
+  <div class="quiz" id="quiz-s174"></div>
+</section>
+
+<section id="s17lab">
+  <h2 class="sec"><span class="num">实验</span>实验 17　用逻辑扇区号读写软盘</h2>
+  <p><b>背景：</b>用「面号、磁道号、扇区号」访问磁盘不方便，可把 2880 个扇区统一编号（0~2879），称为<strong>逻辑扇区号</strong>。</p>
+  <pre class="code">逻辑扇区号 = (面号 × 80 + 磁道号) × 18 + 扇区号 − 1
+
+面号   = int(逻辑扇区号 / 1440)
+磁道号 = int(rem(逻辑扇区号 / 1440) / 18)
+扇区号 = rem(rem(逻辑扇区号 / 1440) / 18) + 1</pre>
+  <p><b>内容：</b>安装 <code>int 7CH</code> 中断例程，通过逻辑扇区号读写软盘。参数：<code>ah</code>=功能号（0 读 / 1 写），<code>dx</code>=逻辑扇区号，<code>es:bx</code>=数据区。</p>
+  <div class="card amber"><b class="key">提示：</b>用 <code>div</code> 按上面公式换算（除数 1440、18），注意商和余数的位置；设置 <code>ch/cl/dh/dl</code> 后调用 <code>int 13H</code>；例程末尾 <code>iret</code>，内部寄存器要保护。</div>
+
+  <div class="sim" id="sim-lba">
+    <div class="sim-title">逻辑扇区号 → 面号/磁道号/扇区号 换算器</div>
+    <div class="row">
+      <label>逻辑扇区号</label><input id="lbNo" value="0" style="width:90px">
+      <button id="lbGo">换算</button>
+    </div>
+    <div class="kv2" id="lbCells"></div>
+    <div class="out" id="lbOut"></div>
+  </div>
+</section>
+
+<section id="s17design">
+  <h2 class="sec"><span class="num">课程设计</span>课程设计 2　编写可自行启动计算机的程序</h2>
+  <h3>开机过程</h3>
+  <ol>
+    <li>CPU 从 <code>FFFF:0</code> 开始执行，那里有跳转指令转去 BIOS 检测与初始化；</li>
+    <li>BIOS 建立自己中断例程的中断向量；</li>
+    <li>初始化完成后调用 <code>int 19H</code> 引导操作系统：读 0 道 0 面 1 扇区到 <code>0:7C00H</code>，并把 CS:IP 指向 <code>0:7C00H</code>。</li>
+  </ol>
+  <h3>程序功能</h3>
+  <table>
+    <tr><th>输入</th><th>功能</th></tr>
+    <tr><td>1</td><td>reset pc：重新启动（跳转到 <code>FFFF:0</code>）</td></tr>
+    <tr><td>2</td><td>start system：读硬盘 C 的 0 道 0 面 1 扇区到 <code>0:7C00H</code> 并跳转</td></tr>
+    <tr><td>3</td><td>clock：循环读 CMOS，动态显示日期时间（按秒变化）</td></tr>
+    <tr><td>4</td><td>set clock：输入新日期时间写回 CMOS</td></tr>
+  </table>
+  <p>按 <code>F1</code> 改变显示颜色，按 <code>Esc</code> 返回主选单（利用键盘中断）。</p>
+  <div class="card green"><b class="key">建议步骤：</b>在 DOS 下写“安装程序”（含任务程序代码）→ 运行安装程序写到软盘 → 要开机自动执行就写到软盘 0 道 0 面 1 扇区；若程序超过 512 字节，扇区中的程序还要把其余扇区读入内存。</div>
+  <p class="kv">教材评价：这个程序用到了全书所有技术，是对整个学习过程的总结，值得花时间完成。</p>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速查</h2>
+  <table>
+    <tr><th>主题</th><th>要点</th></tr>
+    <tr><td>键盘缓冲区</td><td>0040:001EH~003DH，32 字节循环队列；队首 001AH、队尾 001CH，相等为空</td></tr>
+    <tr><td>int 16H</td><td>ah=0 读字符（等待），返回 ah=扫描码/al=ASCII；ah=1 查询（ZF=0 有字符）</td></tr>
+    <tr><td>int 13H</td><td>ah=2 读 / 3 写；al=扇区数，ch=磁道低8位，cl=扇区号+柱面高2位，dh=面号，dl=驱动器，es:bx=缓冲区</td></tr>
+    <tr><td>返回值</td><td>成功 CF=0；失败 CF=1、AH=错误码</td></tr>
+    <tr><td>逻辑扇区号</td><td>(面×80+道)×18+扇区−1；换算除数 1440 与 18</td></tr>
+    <tr><td>字符串输入</td><td>循环 int 16H；回车 0DH 结束、退格 08H 回退，字符存数组并写显存 B800H，末尾补 0</td></tr>
+  </table>
+  <div class="quiz" id="quiz-summary"></div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第十七章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px"><a href="汇编语言第十六章-直接定址表-交互学习.html">← 第十六章</a></p>
+</footer>
+</main>
+
+<script src="common.js"></script>
+<script>
+function hx(n,w){return ((n>>>0)&((1<<(w*4))-1)).toString(16).toUpperCase().padStart(w,'0');}
+
+/* ---- 17.2 BIOS 调用代码生成 ---- */
+(function(){
+  const out=document.getElementById('bcOut');
+  function gen(){
+    const v=document.getElementById('bcSel').value;
+    if(v==='k0'){
+      out.textContent='; int 16H / AH=0 从缓冲区读一个字符（空则等待）\nmov ah,0\nint 16H\n; 返回：AH = 扫描码，AL = ASCII 码\n\n注意：例程内部会开中断(IF=1)，否则缓冲区为空时无法等待按键。';
+    }else if(v==='k1'){
+      out.textContent='; int 16H / AH=1 查询缓冲区（不等待）\nmov ah,1\nint 16H\n; ZF=0：有字符，AH=扫描码，AL=ASCII\n; ZF=1：缓冲区空\n\n队首/队尾指针（0040:001AH / 001CH）相等时缓冲区为空。';
+    }else if(v==='d2'){
+      out.textContent='; int 13H / AH=2 读扇区\nmov ax,0\nmov es,ax\nmov bx,200H      ; es:bx = 数据缓冲区\nmov al,1         ; 扇区数\nmov ch,0         ; 磁道号低8位\nmov cl,1         ; 扇区号(低6位,从1开始)\nmov dh,0         ; 磁头号(面号)\nmov dl,0         ; 0=软盘A, 80H=硬盘C\nmov ah,2\nint 13H\n; 成功 CF=0；失败 CF=1、AH=错误码';
+    }else{
+      out.textContent='; int 13H / AH=3 写扇区（参数同读）\nmov ax,0\nmov es,ax\nmov bx,200H\nmov al,1\nmov ch,0\nmov cl,1\nmov dh,0\nmov dl,0         ; 务必确认是软盘 0！\nmov ah,3\nint 13H\n; 危险：写硬盘会破坏文件系统，实验只在软盘/镜像上做';
+    }
+  }
+  document.getElementById('bcSel').onchange=gen;
+  document.getElementById('bcGen').onclick=gen;
+  gen();
+})();
+
+/* ---- 17.4 逻辑扇区换算 ---- */
+(function(){
+  const out=document.getElementById('lbOut'), cells=document.getElementById('lbCells');
+  function go(){
+    const n=parseInt(document.getElementById('lbNo').value,10);
+    if(Number.isNaN(n)||n<0||n>2879){out.textContent='逻辑扇区号应为 0~2879（软盘 2 面 × 80 道 × 18 扇区）';cells.innerHTML='';return;}
+    const face=Math.floor(n/1440);
+    const rem=n%1440;
+    const track=Math.floor(rem/18);
+    const sector=rem%18+1;
+    const ch=track;
+    const cl=((track>>2)&0xC0)|sector;   // 柱面高2位放 cl 的 bit7~6
+    cells.innerHTML='<div class="b"><span class="n">面号 dh</span><span class="v">'+face+'</span></div>'
+      +'<div class="b"><span class="n">磁道号 ch</span><span class="v">'+track+'</span></div>'
+      +'<div class="b"><span class="n">扇区号</span><span class="v">'+sector+'</span></div>'
+      +'<div class="b"><span class="n">cl</span><span class="v">'+hx(cl,2)+'H</span></div>';
+    out.textContent='逻辑扇区号 '+n+' 的换算：\n  面号 = int('+n+'/1440) = '+face+'  → dh = '+face+'\n  余数 = '+n+' mod 1440 = '+rem+'\n  磁道号 = int('+rem+'/18) = '+track+'  → ch = '+hx(ch,2)+'H\n  扇区号 = ('+rem+' mod 18) + 1 = '+sector+'\n  cl = 扇区号 + 柱面高2位 = '+hx(cl,2)+'H\n\n验算：(面×80 + 道)×18 + 扇区 − 1 = ('+face+'×80+'+track+')×18+'+sector+'-1 = '+((face*80+track)*18+sector-1)+'\n\n; 调用 int 13H 的关键参数：\n; mov ch,'+hx(ch,2)+'H / mov cl,'+hx(cl,2)+'H / mov dh,'+hx(face,2)+'H / mov dl,0（软盘A）';
+  }
+  document.getElementById('lbGo').onclick=go;
+  go();
+})();
+
+renderQuiz('quiz-s171',[
+  {q:'BIOS 键盘缓冲区的大小是？',opts:['16 字节','32 字节','256 字节','1KB'],a:1,exp:'0040:001EH~003DH 共 32 字节，是循环队列；队首/队尾指针相等表示空。'}
+]);
+renderQuiz('quiz-s172',[
+  {q:'int 16H / AH=1 查询后，ZF=0 表示？',opts:['缓冲区空','有字符可取','键盘故障','等待中'],a:1,exp:'AH=1 不等待：ZF=0 表示有字符（AH=扫描码、AL=ASCII），ZF=1 表示空。'},
+  {q:'int 16H / AH=0 返回时，AL 中是？',opts:['扫描码','ASCII 码','段地址','错误码'],a:1,exp:'返回 AH=扫描码，AL=ASCII 码；AH=1 查询时 ZF 指示是否有字符。'}
+]);
+renderQuiz('quiz-s173',[
+  {q:'字符串输入时，退格键的 ASCII 码是？',opts:['0DH','08H','20H','1BH'],a:1,exp:'回车 0DH 结束，退格 08H 时让光标回退、用空格覆盖、再回退。'}
+]);
+renderQuiz('quiz-s174',[
+  {q:'int 13H 读/写扇区失败时如何判断？',opts:['ZF=1','CF=1 且 AH=错误码','OF=1','SF=1'],a:1,exp:'成功 CF=0；失败 CF=1 且 AH 中为错误码。'},
+  {q:'int 13H 中 dl=80H 表示？',opts:['软盘 A','硬盘 C','光驱','串口'],a:1,exp:'dl=0 是软盘 A，dl=80H 是硬盘 C；实验不要向硬盘写。'}
+]);
+renderQuiz('quiz-summary',[
+  {q:'逻辑扇区号换算中，面号的计算公式是？',opts:['int(逻辑号/18)','int(逻辑号/1440)','逻辑号 mod 1440','int(逻辑号/80)'],a:1,exp:'面号 = int(逻辑号/1440)；磁道号 = int(余数/18)；扇区号 = 余数 mod 18 + 1。'}
+]);
+</script>
+</body>
+</html>

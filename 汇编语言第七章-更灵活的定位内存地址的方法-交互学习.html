@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第七章 更灵活的定位内存地址的方法 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+nav a:hover{color:var(--accent-green);background:rgba(74,222,128,.06)}
+nav a.active{color:var(--accent-green);border-left-color:var(--accent-green);background:rgba(74,222,128,.06)}
+.hero{min-height:58vh;display:flex;flex-direction:column;justify-content:center}
+.hero h1{font-family:var(--mono);font-size:38px;margin-bottom:10px}
+.hero h1 .hl{color:var(--accent-green);text-shadow:0 0 14px rgba(74,222,128,.45)}
+.hero .cursor{color:var(--accent-green);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}
+.hero p{color:var(--dim);max-width:660px;margin-bottom:28px;font-size:15.5px}
+.btn{display:inline-block;font-family:var(--mono);font-size:14px;color:var(--accent-green);background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.4);padding:10px 26px;border-radius:6px;text-decoration:none;cursor:pointer}
+p{margin-bottom:12px;font-size:15px}
+.lead{color:var(--dim);font-size:14.5px}
+code,.r{font-family:var(--mono);color:var(--accent-amber);background:rgba(251,191,36,.08);padding:1px 6px;border-radius:4px;font-size:13.5px}
+.card.cyan{border-left-color:var(--accent-cyan)}
+.card b.key{color:var(--accent-green)}
+.card.amber b.key{color:var(--accent-amber)}
+.card.red b.key{color:var(--accent-red)}
+.card.cyan b.key{color:var(--accent-cyan)}
+.sim-title::before{content:"◆ ";color:var(--accent-cyan)}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}
+.table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+.table th,.table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.table th{background:rgba(56,189,248,.08);color:var(--accent-cyan);font-family:var(--mono);font-weight:normal}
+.q-title{font-family:var(--mono);color:var(--accent-cyan);font-size:12.5px;margin-bottom:10px;letter-spacing:1px}
+.q-item{margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed #223040}
+.q-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.q-text{font-size:14.5px;margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;font-family:var(--sans);font-size:14px;color:var(--text);background:#151d27;border:1px solid #263445;padding:7px 10px;border-radius:5px;margin:4px 0;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--accent-cyan);background:#182330}
+.opt.correct{background:rgba(74,222,128,.12);border-color:var(--accent-green);color:var(--accent-green)}
+.opt.wrong{background:rgba(248,113,113,.12);border-color:var(--accent-red);color:var(--accent-red)}
+.opt:disabled{cursor:default;opacity:.95}
+.verdict{font-family:var(--mono);font-size:13px;margin-top:4px;min-height:20px}
+.explain{display:none;color:var(--dim);font-size:13px;margin-top:4px;padding:8px 10px;background:rgba(56,189,248,.05);border-radius:4px}
+.explain.show{display:block}
+.kv span{color:var(--accent-green)}
+.bits{display:flex;gap:4px;margin:8px 0;flex-wrap:wrap}
+.bit{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid #2a3a4a;border-radius:4px;font-family:var(--mono);background:#141c25}
+.bit.on{color:var(--accent-green);border-color:rgba(74,222,128,.5)}
+.bit.off{color:var(--dim)}
+.bit.mask0{border-color:rgba(248,113,113,.5);color:var(--accent-red)}
+.bit.mask1{border-color:rgba(251,191,36,.5);color:var(--accent-amber)}
+.svg-box{margin:14px 0;background:#0d141d;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto}
+.img-box{margin:14px 0;text-align:center}
+.img-box img{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.img-box .cap{color:var(--dim);font-size:12.5px;margin-top:6px;line-height:1.6}
+.img-box .cap a{color:var(--accent-cyan)}
+</style>
+</head>
+<body data-next="汇编语言第八章-数据处理的两个基本问题-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM_LEARN</div>
+  <div class="logo-sub">第七章 · 更灵活的定位内存地址的方法</div>
+  <a href="#hero" data-anchor="hero">开始</a>
+  <a href="#s71" data-anchor="s71">7.1 and/or</a>
+  <a href="#s72" data-anchor="s72">7.2-7.4 ASCII与大小写</a>
+  <a href="#s75" data-anchor="s75">7.5-7.6 [bx+idata]</a>
+  <a href="#s77" data-anchor="s77">7.7-7.9 SI/DI/基址变址</a>
+  <a href="#s710" data-anchor="s710">7.10 综合应用</a>
+  <a href="#summary" data-anchor="summary">本章小结</a>
+  <div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)">
+    <div style="margin-bottom:6px">章节跳转</div>
+    <a href="汇编语言第六章-包含多个段的程序-交互学习.html" style="padding-left:0;border-left:none">← 第六章 多个段</a>
+    <a href="汇编语言第八章-数据处理的两个基本问题-交互学习.html" style="padding-left:0;border-left:none">第八章 数据处理 →</a>
+  </div>
+</nav>
+<main>
+<section id="hero" class="hero">
+  <h1><span class="hl">&gt;</span> 更灵活的定位内存地址<span class="cursor">_</span></h1>
+  <p>本章围绕“如何更灵活地访问内存”展开：用 <code>and/or</code> 按位处理数据，用 <code>[bx+idata]</code>、<code>[bx+si]</code>、<code>[bx+si+idata]</code> 描述数组和结构体，用双重循环处理二维数据。这些寻址方式是汇编编程的基本功。</p>
+  <a class="btn" href="#s71">开始学习</a>
+</section>
+
+<section id="s71">
+  <h2 class="sec"><span class="num">7.1</span>and 和 or 指令</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">and 指令：</b>按位与。可将操作对象的相应位设为 0，其他位不变。<br><code>and al,11111110B</code> —— 将第 0 位清零。</div>
+    <div class="card"><b class="key">or 指令：</b>按位或。可将操作对象的相应位设为 1，其他位不变。<br><code>or al,00000001B</code> —— 将第 0 位置 1。</div>
+  </div>
+  <div class="card cyan"><b class="key">记忆：</b>and 用“0”遮住要清除的位；or 用“1”点亮要置位的位。掩码中不想改变的位，and 用 1，or 用 0。</div>
+  <div class="quiz" id="quiz-s71"></div>
+</section><section id="s72">
+  <h2 class="sec"><span class="num">7.2-7.4</span>ASCII 码与大小写转换</h2>
+  <p>ASCII 码用 1 字节表示字符。源程序中可用 <code>db 'unIX'</code> 以字符形式给出数据，编译后变为对应 ASCII 字节。</p>
+  <table class="table">
+    <tr><th>字符</th><th>ASCII(16进制)</th><th>二进制</th></tr>
+    <tr><td><code>'A'</code></td><td>41H</td><td>01000001</td></tr>
+    <tr><td><code>'a'</code></td><td>61H</td><td>01100001</td></tr>
+    <tr><td><code>'0'</code></td><td>30H</td><td>00110000</td></tr>
+  </table>
+  <div class="card amber"><b class="key">大小写规律：</b>大写字母与小写字母 ASCII 码只差第 5 位（从 0 开始计）。小写→大写：<code>and al,11011111B</code>（第5位清0）；大写→小写：<code>or al,00100000B</code>（第5位置1）。</div>
+
+  <div class="sim" id="sim-case">
+    <div class="sim-title">大小写转换位掩码模拟器</div>
+    <p class="lead">输入一个字母，观察 and/or 如何只改变第 5 位。</p>
+    <div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="caseIn" value="a" maxlength="1" style="width:60px;text-align:center">
+      <button id="caseUpper">转大写 (and 11011111B)</button>
+      <button id="caseLower">转小写 (or 00100000B)</button>
+    </div>
+    <div class="kv">原字符：<span id="caseOrig">a</span> &nbsp; ASCII：<span id="caseAscii">61H</span></div>
+    <div class="bits" id="caseBits"></div>
+    <div class="kv">结果：<span id="caseRes">-</span></div>
+    <div class="hint">第 5 位（从右往左数第 6 个 bit，值 32）决定大小写：0=大写，1=小写。</div>
+  </div>
+  <div class="quiz" id="quiz-s72"></div>
+</section>
+
+<section id="s75">
+  <h2 class="sec"><span class="num">7.5-7.6</span>[bx+idata] 与数组处理</h2>
+  <p><code>[bx+idata]</code> 表示一个内存单元，偏移地址为 <code>(bx)+idata</code>。它为高级语言中的数组访问提供了便利。</p>
+  <pre class="code">mov ax,[bx+200]      ; 物理地址 = (ds)*16 + bx + 200
+; 也可写成以下格式（含义相同）：
+mov ax,[200+bx]
+mov ax,200[bx]
+mov ax,[bx].200</pre>
+
+  <div class="card"><b class="key">C 语言类比：</b><code>mov ax,[bx+200]</code> 类似 <code>ax = *(bx + 200)</code>。如果 bx 指向数组首地址，200 是固定偏移，就能访问某个固定元素；若 idata 固定、bx 变化，就能遍历数组。</div>
+
+  <div class="img-box">
+    <img src="images/commons-2d-array-diagram.svg" alt="二维数组示意图（Wikimedia Commons）" style="max-width:520px;background:#fff;padding:8px">
+    <div class="cap">补充图：二维数组的行/列结构示意。来源：Wikimedia Commons，<a href="https://commons.wikimedia.org/wiki/File:2D_array_diagram.svg" target="_blank" rel="noopener">File:2D_array_diagram.svg</a>，Tropwine，CC BY 4.0。它帮助理解“基址 + 偏移/索引”定位结构化数据的思路；8086 实际寻址仍按本章的 <code>[bx+idata]</code>、<code>[bx+si+idata]</code> 等规则计算物理地址。</div>
+  </div>
+
+  <div class="sim" id="sim-bxidata">
+    <div class="sim-title">[bx+idata] 寻址计算器</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0">
+      <label style="color:var(--dim)">DS</label><input id="biDs" value="2000" style="width:80px">
+      <label style="color:var(--dim)">BX</label><input id="biBx" value="0100" style="width:80px">
+      <label style="color:var(--dim)">idata</label><input id="biId" value="0005" style="width:80px">
+      <button id="biCalc">计算</button>
+    </div>
+    <div class="kv">偏移 EA = BX + idata = <span id="biEa">0105H</span></div>
+    <div class="kv">物理地址 = DS*16 + EA = <span id="biPhys">20105H</span></div>
+    <div class="hint">写法等价：<code>[bx+idata]</code> = <code>idata[bx]</code> = <code>[bx].idata</code></div>
+  </div>
+  <div class="quiz" id="quiz-s75"></div>
+</section>
+
+<section id="s77">
+  <h2 class="sec"><span class="num">7.7-7.9</span>SI、DI 与 [bx+si+idata]</h2>
+  <p>SI 和 DI 是 8086 中与 BX 功能相近的寄存器，但 SI、DI 不能分成两个 8 位寄存器使用。</p>
+  <table class="table">
+    <tr><th>寻址方式</th><th>含义</th><th>常用场景</th></tr>
+    <tr><td><code>[bx+si]</code></td><td>(bx)+(si) 作偏移</td><td>两个变量偏移相加</td></tr>
+    <tr><td><code>[bx+di]</code></td><td>(bx)+(di) 作偏移</td><td>同上，换 DI</td></tr>
+    <tr><td><code>[bx+si+idata]</code></td><td>(bx)+(si)+idata</td><td>结构体数组：bx指结构体、idata指字段、si指内部字节</td></tr>
+  </table>
+  <div class="card"><b class="key">等价写法：</b><code>[bx+si+idata]</code> = <code>[bx+idata+si]</code> = <code>idata[bx][si]</code> = <code>[bx].idata[si]</code> = <code>[bx][si].idata</code>。</div>
+
+  <div class="card amber"><b class="key">双重循环问题：</b>循环中用 CX 计数，但内层循环会覆盖外层 CX。解决办法：在进入内层循环前，把外层 CX 保存到寄存器或内存中，内层结束后恢复。一般用内存单元或 <code>dx</code> 等临时保存，也可用栈 push/pop。</div>
+  <pre class="code">; 双重循环保存外层 CX 的典型模式
+        mov cx,外层次数
+  s1:   push cx          ; 保存外层 CX
+        mov cx,内层次数
+  s2:   ...              ; 内层处理
+        loop s2
+        pop cx           ; 恢复外层 CX
+        loop s1</pre>
+  <div class="quiz" id="quiz-s77"></div>
+</section>
+<section id="s710">
+  <h2 class="sec"><span class="num">7.10</span>不同寻址方式的灵活应用</h2>
+  <p>本节的例子展示了如何综合使用寻址方式处理结构化数据。典型场景：把一段数据表中每条记录的某个字段改为大写。</p>
+  <pre class="code">; 将 data 段中每个单词的头一个字母改为大写
+; 数据布局：'ibm             ' 'dec             ' 'dos             ' 'vax             '
+; 每行 16 字节，第 0 列是需要改的字母
+        mov ax,data
+        mov ds,ax
+        mov bx,0          ; bx 定位行（记录）
+        mov cx,4          ; 4 行
+s:      mov al,[bx]       ; 取行首字母
+        and al,11011111B  ; 转大写
+        mov [bx],al
+        add bx,16         ; 下一行
+        loop s</pre>
+
+  <div class="card"><b class="key">三层定位思想：</b>用 <code>bx</code> 定位整条记录，用 <code>idata</code> 定位记录内字段，用 <code>si</code> 定位字段内字节。<code>[bx].idata[si]</code> 把三者组合起来，适合处理“表格/结构体数组”。</div>
+
+  <div class="sim" id="sim-addr7">
+    <div class="sim-title">寻址方式速查/计算器</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0">
+      <label style="color:var(--dim)">方式</label>
+      <select id="a7Mode">
+        <option value="direct">[idata]</option>
+        <option value="bx">[bx]</option>
+        <option value="bxid">[bx+idata]</option>
+        <option value="bxsi">[bx+si]</option>
+        <option value="bxsiid">[bx+si+idata]</option>
+      </select>
+      <label style="color:var(--dim)">BX</label><input id="a7Bx" value="1000" style="width:70px">
+      <label style="color:var(--dim)">SI</label><input id="a7Si" value="0002" style="width:70px">
+      <label style="color:var(--dim)">idata</label><input id="a7Id" value="0010" style="width:70px">
+      <button id="a7Calc">计算</button>
+    </div>
+    <div class="kv">偏移 EA = <span id="a7Ea">-</span></div>
+    <div class="kv">含义：<span id="a7Desc" style="color:var(--text)"></span></div>
+  </div>
+  <div class="quiz" id="quiz-s710"></div>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速览</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">and/or：</b>and 清位（掩码0清除），or 置位（掩码1置位）；可用于大小写转换等位操作。</div>
+    <div class="card"><b class="key">ASCII：</b><code>db '...'</code> 定义字符；大小写差第5位。</div>
+    <div class="card"><b class="key">[bx+idata]：</b>基址+常量偏移，适合数组/固定字段访问；多种等价写法。</div>
+    <div class="card"><b class="key">SI/DI：</b>变址寄存器，不可拆分为8位；可与 bx 组合。</div>
+    <div class="card"><b class="key">[bx+si+idata]：</b>基址+变址+常量，适合结构体数组的字段和字节定位。</div>
+    <div class="card amber"><b class="key">双重循环：</b>CX 只有一个，内层循环前保存外层 CX（push/pop 或内存），结束后恢复。</div>
+  </div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第七章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px">图片来源：Wikimedia Commons <a href="https://commons.wikimedia.org/wiki/File:2D_array_diagram.svg" target="_blank" rel="noopener">2D_array_diagram.svg</a>（Tropwine，CC BY 4.0，用作结构化数据定位的概念示意）；其余为页面内联自绘/代码示例。</p>
+  
+  <p style="margin-top:8px"><a href="汇编语言第六章-包含多个段的程序-交互学习.html">← 第六章</a> · <a href="汇编语言第八章-数据处理的两个基本问题-交互学习.html">第八章 →</a></p>
+</footer>
+</main>
+<script src="common.js"></script>
+<script>
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toHex(n,w){var s=(n>>>0).toString(16).toUpperCase(); return ('00000000'+s).slice(-w);}
+function parseHex(s){s=String(s||'0').trim().replace(/h$/i,''); var n=parseInt(s,16); return isNaN(n)?0:n&0xFFFF;}
+/* case sim */
+(function(){
+  function bits(n){var s=''; for(var i=7;i>=0;i--) s+=((n>>i)&1); return s;}
+  function render(ch){
+    var code=ch.charCodeAt(0)&0xFF;
+    document.getElementById('caseOrig').textContent=ch;
+    document.getElementById('caseAscii').textContent=toHex(code,2)+'H';
+    var b=bits(code), html='';
+    for(var i=0;i<8;i++){ var bit=b[i]; var pos=7-i; var cls='bit '+(bit==='1'?'on':'off'); if(pos===5) cls+=' mask1'; html+='<div class="'+cls+'" title="bit'+pos+'">'+bit+'</div>'; }
+    document.getElementById('caseBits').innerHTML=html;
+    document.getElementById('caseRes').textContent=ch+' ('+toHex(code,2)+'H, '+b+'B)';
+  }
+  function apply(mode){
+    var ch=document.getElementById('caseIn').value||'a'; ch=ch[0];
+    var code=ch.charCodeAt(0)&0xFF;
+    var res= mode==='up' ? (code & 0xDF) : (code | 0x20);
+    var rch=String.fromCharCode(res);
+    document.getElementById('caseOrig').textContent=ch;
+    document.getElementById('caseAscii').textContent=toHex(code,2)+'H';
+    var b=bits(res), html='';
+    for(var i=0;i<8;i++){ var bit=b[i]; var pos=7-i; var cls='bit '+(bit==='1'?'on':'off'); if(pos===5) cls+=(mode==='up'?' mask0':' mask1'); html+='<div class="'+cls+'" title="bit'+pos+'">'+bit+'</div>'; }
+    document.getElementById('caseBits').innerHTML=html;
+    document.getElementById('caseRes').textContent=rch+' ('+toHex(res,2)+'H, '+b+'B)';
+  }
+  document.getElementById('caseIn').addEventListener('input',function(){var v=this.value||'a'; render(v[0]);});
+  document.getElementById('caseUpper').addEventListener('click',function(){apply('up');});
+  document.getElementById('caseLower').addEventListener('click',function(){apply('low');});
+  render('a');
+})();
+
+/* bx+idata sim */
+(function(){
+  function calc(){var ds=parseHex(document.getElementById('biDs').value), bx=parseHex(document.getElementById('biBx').value), id=parseHex(document.getElementById('biId').value); var ea=(bx+id)&0xFFFF; var phys=((ds*16)+ea)>>>0; document.getElementById('biEa').textContent=toHex(ea,4)+'H'; document.getElementById('biPhys').textContent=toHex(phys,5)+'H';}
+  document.getElementById('biCalc').addEventListener('click',calc); calc();
+})();
+
+/* addr mode sim */
+(function(){
+  function calc(){
+    var mode=document.getElementById('a7Mode').value, bx=parseHex(document.getElementById('a7Bx').value), si=parseHex(document.getElementById('a7Si').value), id=parseHex(document.getElementById('a7Id').value);
+    var ea=0,desc='';
+    if(mode==='direct'){ea=id; desc='直接寻址：[idata]，偏移就是 idata。';}
+    else if(mode==='bx'){ea=bx; desc='寄存器间接寻址：[bx]，偏移在 BX 中。';}
+    else if(mode==='bxid'){ea=(bx+id)&0xFFFF; desc='寄存器相对寻址：[bx+idata]，偏移 = BX + idata。';}
+    else if(mode==='bxsi'){ea=(bx+si)&0xFFFF; desc='基址变址寻址：[bx+si]，偏移 = BX + SI。';}
+    else {ea=(bx+si+id)&0xFFFF; desc='相对基址变址寻址：[bx+si+idata]，偏移 = BX + SI + idata。';}
+    document.getElementById('a7Ea').textContent=toHex(ea,4)+'H';
+    document.getElementById('a7Desc').textContent=desc;
+  }
+  document.getElementById('a7Calc').addEventListener('click',calc); calc();
+})();
+
+var QUIZ={
+  'quiz-s71':[
+    {q:'and al,11011111B 的效果是？',options:['将第5位置1','将第5位清0','将所有位取反','不改变'],answer:1,explain:'and 与 0 的位变 0，与 1 的位保持不变；第5位为0所以被清零。'},
+    {q:'or al,00100000B 的效果是？',options:['清除第5位','将第5位置1','清除所有位','左移5位'],answer:1,explain:'or 与 1 的位变 1，与 0 的位保持不变。'}
+  ],
+  'quiz-s72':[
+    {q:"'a' (61H) 转为大写 'A' (41H) 应使用？",options:['or al,00100000B','and al,11011111B','xor al,11111111B','add al,20H'],answer:1,explain:'大小写差第5位；清除第5位用 and 11011111B。'},
+    {q:'db "ABC" 定义的数据在内存中是？',options:['字符 A,B,C 的 ASCII 码','"ABC" 字符串对象','三个字','地址'],answer:0,explain:'字符形式数据编译后为对应 ASCII 码字节。'}
+  ],
+  'quiz-s75':[
+    {q:'[bx+idata] 的偏移地址等于？',options:['bx','idata','(bx)+idata','(bx)*idata'],answer:2,explain:'[bx+idata] 表示偏移地址为 BX 中值加上 idata。'},
+    {q:'mov ax,[bx].200 与下列哪项等价？',options:['mov ax,[bx+200]','mov ax,[200]','mov ax,bx+200','mov ax,[bx*200]'],answer:0,explain:'[bx].200 是 [bx+idata] 的另一种写法。'}
+  ],
+  'quiz-s77':[
+    {q:'SI 和 DI 与 BX 的主要区别是？',options:['SI/DI 不能用于寻址','SI/DI 不能分成两个8位寄存器','SI/DI 只能在栈中用','没有区别'],answer:1,explain:'SI/DI 功能与 BX 相近，但不能拆成高低8位寄存器。'},
+    {q:'双重循环中内层循环破坏外层 CX，常用解决办法是？',options:['不用 CX','push cx 保存，pop cx 恢复','把 CX 设为0','用 jmp 代替 loop'],answer:1,explain:'进入内层前 push cx 保存，内层结束 pop cx 恢复外层计数。'},
+    {q:'[bx+si+idata] 常用于？',options:['只访问栈','结构体数组：bx定位结构体，idata定位字段，si定位字段内字节','端口访问','立即数运算'],answer:1,explain:'三部分组合能灵活定位二维/结构化数据。'}
+  ],
+  'quiz-s710':[
+    {q:'处理表格中每行第3个字段的第2个字节，最合适的寻址是？',options:['[bx]','[bx+3]','[bx].3[si] 或 [bx+si+3]','[idata]'],answer:2,explain:'bx定位行，idata(3)定位字段，si定位字段内字节。'}
+  ]
+};
+Object.keys(QUIZ).forEach(function(k){renderQuiz(k,QUIZ[k]);});
+(function(){var links=document.querySelectorAll('nav a[data-anchor]');var obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle('active',a.getAttribute('data-anchor')===e.target.id);});}});},{rootMargin:'-30% 0px -60% 0px'});document.querySelectorAll('section[id]').forEach(function(s){obs.observe(s);});})();
+</script>
+</body>
+</html>

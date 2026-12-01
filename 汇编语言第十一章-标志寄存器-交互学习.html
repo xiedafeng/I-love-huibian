@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第十一章 标志寄存器 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+.img-box{margin:14px 0;text-align:center}
+.img-box img{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.img-box .cap{color:var(--dim);font-size:12.5px;margin-top:6px;line-height:1.6}
+.img-box .cap a{color:var(--accent-cyan)}
+.flagbits{display:flex;gap:2px;flex-wrap:wrap;margin:10px 0;font-family:var(--mono);font-size:12px}
+.flagbits .b{border:1px solid var(--line);background:#151d27;padding:6px 8px;border-radius:4px;text-align:center;min-width:42px}
+.flagbits .b .n{color:var(--accent-cyan);display:block}
+.flagbits .b .v{color:var(--dim);font-size:11px}
+</style>
+</head>
+<body data-next="汇编语言第十二章-内中断-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM · CH11</div>
+  <div class="logo-sub">标志寄存器</div>
+  <a href="#s111">11.1-11.5 状态标志</a>
+  <a href="#s116">11.6-11.7 adc/sbb</a>
+  <a href="#s118">11.8-11.9 cmp/条件转移</a>
+  <a href="#s1110">11.10 DF与串传送</a>
+  <a href="#s1111">11.11-11.12 pushf/popf</a>
+  <a href="#summary">本章小结</a>
+</nav>
+<main>
+<h1>第十一章　标志寄存器</h1>
+<p class="subtitle">一句话概括：<code>FLAGS</code> 记录<strong>运算结果的状态</strong>（CF/PF/AF/ZF/SF/OF），并控制 CPU 的行为（TF/IF/DF）；<code>cmp</code> + 条件转移指令 = 汇编里的 <code>if</code>。</p>
+
+<section id="s111">
+  <h2 class="sec"><span class="num">11.1-11.5</span>状态标志：ZF/PF/SF/CF/OF</h2>
+  <p>8086 的 flag 寄存器是 16 位，其中有意义的标志位包括状态标志与控制标志。下面先看最常用的 6 个状态标志。</p>
+
+  <div class="img-box">
+    <img src="images/fig05-flags.png" alt="标志寄存器各标志位示意图（本地教材配图）" style="max-width:720px;background:#fff;padding:8px">
+    <div class="cap">教材/本地配图：标志寄存器各标志位示意。来源：本地教材配图 <code>images/fig05-flags.png</code>（若存在）。</div>
+  </div>
+
+  <div class="flagbits" aria-label="8086 flag layout">
+    <div class="b"><span class="n">15</span><span class="v"> </span></div>
+    <div class="b"><span class="n">14</span><span class="v"> </span></div>
+    <div class="b"><span class="n">13</span><span class="v"> </span></div>
+    <div class="b"><span class="n">12</span><span class="v"> </span></div>
+    <div class="b"><span class="n">11</span><span class="v">OF</span></div>
+    <div class="b"><span class="n">10</span><span class="v">DF</span></div>
+    <div class="b"><span class="n">9</span><span class="v">IF</span></div>
+    <div class="b"><span class="n">8</span><span class="v">TF</span></div>
+    <div class="b"><span class="n">7</span><span class="v">SF</span></div>
+    <div class="b"><span class="n">6</span><span class="v">ZF</span></div>
+    <div class="b"><span class="n">5</span><span class="v"> </span></div>
+    <div class="b"><span class="n">4</span><span class="v">AF</span></div>
+    <div class="b"><span class="n">3</span><span class="v"> </span></div>
+    <div class="b"><span class="n">2</span><span class="v">PF</span></div>
+    <div class="b"><span class="n">1</span><span class="v"> </span></div>
+    <div class="b"><span class="n">0</span><span class="v">CF</span></div>
+  </div>
+
+  <table>
+    <tr><th>标志</th><th>名称</th><th>置 1 的含义</th><th>典型关注点</th></tr>
+    <tr><td><code>ZF</code></td><td>Zero</td><td>结果为 0</td><td><code>je/jz/jne/jnz</code></td></tr>
+    <tr><td><code>PF</code></td><td>Parity</td><td>结果低8位中 1 的个数为偶数</td><td>偶校验</td></tr>
+    <tr><td><code>SF</code></td><td>Sign</td><td>结果最高位为 1（有符号看为负）</td><td>有符号比较</td></tr>
+    <tr><td><code>CF</code></td><td>Carry</td><td>无符号运算最高位有进位/借位</td><td>无符号大小、adc/sbb</td></tr>
+    <tr><td><code>OF</code></td><td>Overflow</td><td>有符号运算结果溢出</td><td>有符号大小</td></tr>
+    <tr><td><code>AF</code></td><td>Auxiliary Carry</td><td>bit3 向 bit4 有进位/借位</td><td>BCD 调整（DAA/DAS）</td></tr>
+  </table>
+
+  <div class="grid2">
+    <div class="card"><b class="key">CF vs OF</b><br>CF 看<strong>无符号</strong>是否超出范围（进位/借位）；OF 看<strong>有符号</strong>是否溢出。同一条指令可能 CF=1 且 OF=1。</div>
+    <div class="card amber"><b class="key">不影响标志的常见指令</b><br><code>mov</code>、<code>push</code>、<code>pop</code> 等传送类指令一般不影响标志位；算术逻辑指令通常影响。</div>
+  </div>
+
+  <div class="sim" id="sim-flag">
+    <div class="sim-title">8位加法标志计算器（CF/OF/SF/ZF/PF）</div>
+    <div class="row">
+      <label>AL(hex)</label><input id="fA" value="7D" style="width:70px">
+      <label>+ B(hex)</label><input id="fB" value="0B" style="width:70px">
+      <button id="fCalc">计算</button>
+    </div>
+    <div class="out" id="fOut"></div>
+  </div>
+  <div class="quiz" id="quiz-s111"></div>
+</section>
+
+<section id="s116">
+  <h2 class="sec"><span class="num">11.6-11.7</span>adc 指令和 sbb 指令</h2>
+  <div class="grid2">
+    <div class="card green"><b class="key">adc</b><br><code>adc 操作对象1,操作对象2</code><br>功能：<code>操作对象1 = 操作对象1 + 操作对象2 + CF</code><br>用途：大数/多字相加时，把低位进位加到高位。</div>
+    <div class="card amber"><b class="key">sbb</b><br><code>sbb 操作对象1,操作对象2</code><br>功能：<code>操作对象1 = 操作对象1 - 操作对象2 - CF</code><br>用途：大数/多字相减时，把低位借位从高位减去。</div>
+  </div>
+  <pre class="code">; 32位加法：dx:ax + cx:bx，结果在 dx:ax
+add ax, bx
+adc dx, cx</pre>
+  <div class="card red"><b class="key">注意：</b>执行 adc/sbb 之前，要确保 CF 是你想带入的那次进位/借位。通常低位用 add/sub 产生 CF，高位紧接着用 adc/sbb。</div>
+  <div class="quiz" id="quiz-s116"></div>
+</section>
+
+<section id="s118">
+  <h2 class="sec"><span class="num">11.8-11.9</span>cmp 指令与检测比较结果的条件转移指令</h2>
+  <pre class="code">cmp 操作对象1, 操作对象2  ; 计算 操作对象1 - 操作对象2，不保存结果，只改标志位</pre>
+  <p><code>cmp</code> 与 <code>sub</code> 的唯一区别：<strong>结果不写回</strong>，只设置标志。之后用条件转移指令根据标志决定流程。</p>
+  <table>
+    <tr><th>指令</th><th>含义</th><th>依据标志</th><th>适用</th></tr>
+    <tr><td><code>je/jz</code></td><td>等于/为零</td><td>ZF=1</td><td>无符号/有符号</td></tr>
+    <tr><td><code>jne/jnz</code></td><td>不等于/不为零</td><td>ZF=0</td><td>无符号/有符号</td></tr>
+    <tr><td><code>jb/jnae</code></td><td>低于</td><td>CF=1</td><td>无符号</td></tr>
+    <tr><td><code>jnb/jae</code></td><td>不低于</td><td>CF=0</td><td>无符号</td></tr>
+    <tr><td><code>ja/jnbe</code></td><td>高于</td><td>CF=0 且 ZF=0</td><td>无符号</td></tr>
+    <tr><td><code>jna/jbe</code></td><td>不高于</td><td>CF=1 或 ZF=1</td><td>无符号</td></tr>
+    <tr><td><code>jl/jnge</code></td><td>小于</td><td>SF!=OF</td><td>有符号</td></tr>
+    <tr><td><code>jge/jnl</code></td><td>不小于</td><td>SF==OF</td><td>有符号</td></tr>
+    <tr><td><code>jg/jnle</code></td><td>大于</td><td>SF==OF 且 ZF=0</td><td>有符号</td></tr>
+    <tr><td><code>jle/jng</code></td><td>不大于</td><td>SF!=OF 或 ZF=1</td><td>有符号</td></tr>
+  </table>
+  <div class="card red"><b class="key">关键区分：</b>无符号比较看 <code>CF</code>（<code>jb/ja</code>），有符号比较看 <code>SF</code> 与 <code>OF</code> 的组合（<code>jl/jg</code>）。用错就会把 0FFH 当成 -1 或当成 255。</div>
+  <div class="quiz" id="quiz-s118"></div>
+</section>
+
+<section id="s1110">
+  <h2 class="sec"><span class="num">11.10</span>DF 标志和串传送指令</h2>
+  <p><code>DF</code>（Direction Flag）控制串操作后 <code>SI</code>、<code>DI</code> 的方向：<code>DF=0</code> 递增，<code>DF=1</code> 递减。用 <code>cld</code> 清 0，<code>std</code> 置 1。</p>
+  <table>
+    <tr><th>指令</th><th>功能</th></tr>
+    <tr><td><code>movsb</code></td><td><code>es:[di]=ds:[si]</code>，按 DF 调整 si,di（±1）</td></tr>
+    <tr><td><code>movsw</code></td><td>传送一个字，si,di 按 DF 调整 ±2</td></tr>
+    <tr><td><code>rep movsb/movsw</code></td><td>重复 cx 次</td></tr>
+  </table>
+  <pre class="code">; 将 data 段前 16 字节复制到它后面
+mov ax,data
+mov ds,ax
+mov es,ax
+mov si,0
+mov di,16
+mov cx,16
+cld        ; DF=0，正向
+rep movsb</pre>
+  <div class="card amber"><b class="key">约定：</b>使用串传送指令前，明确设置 DF（<code>cld</code> 或 <code>std</code>），并设置好 <code>ds:si</code>、<code>es:di</code>、<code>cx</code>。</div>
+  <div class="quiz" id="quiz-s1110"></div>
+</section>
+
+<section id="s1111">
+  <h2 class="sec"><span class="num">11.11-11.12</span>pushf / popf 与 Debug 中的标志表示</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">pushf / popf</b><br><code>pushf</code>：把标志寄存器压栈。<br><code>popf</code>：从栈弹出数据送入标志寄存器。<br>用途：保存/恢复标志；或通过 <code>pushf; pop ax</code> 在程序中读取标志位。</div>
+    <div class="card"><b class="key">Debug 标志表示</b><br><code>NV UP EI PL NZ NA PO NC</code><br>对应 OF DF IF SF ZF AF PF CF 的反义/状态缩写：NV=OF0, UP=DF0, EI=IF1, PL=SF0, NZ=ZF0, NA=AF0, PO=PF0, NC=CF0。</div>
+  </div>
+  <pre class="code">; 读取标志寄存器到 AX
+pushf
+pop ax</pre>
+  <div class="quiz" id="quiz-s1111"></div>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速查</h2>
+  <table>
+    <tr><th>主题</th><th>要点</th></tr>
+    <tr><td>ZF/PF/SF/CF/OF</td><td>ZF看零，PF看低8位1的个数偶奇，SF看最高位，CF看无符号进/借位，OF看有符号溢出</td></tr>
+    <tr><td>adc/sbb</td><td>大数加减时带入 CF：<code>adc ax,bx</code>=ax+bx+CF；<code>sbb ax,bx</code>=ax-bx-CF</td></tr>
+    <tr><td>cmp</td><td>只改标志不写回结果；配合条件转移实现 if</td></tr>
+    <tr><td>无符号比较</td><td>jb/ja/jnb/jna 依据 CF、ZF</td></tr>
+    <tr><td>有符号比较</td><td>jl/jg/jge/jle 依据 SF、OF、ZF</td></tr>
+    <tr><td>DF/串传送</td><td>cld正向，std反向；movsb/movsw + rep</td></tr>
+    <tr><td>pushf/popf</td><td>保存/恢复/读取标志寄存器</td></tr>
+  </table>
+  <div class="quiz" id="quiz-summary"></div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第十一章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px">图片来源：本地教材配图 <code>images/fig05-flags.png</code>（若存在）；其余为页面内联自绘/代码示例。</p>
+  
+  <p style="margin-top:8px"><a href="汇编语言第十章-CALL和RET指令-交互学习.html">← 第十章</a> · <a href="汇编语言第十二章-内中断-交互学习.html">第十二章 →</a></p>
+</footer>
+</main>
+
+<script src="common.js"></script>
+<script>
+function hex(n,w=2){return ((n>>>0)&((1<<(w*4))-1)).toString(16).toUpperCase().padStart(w,'0')+'H';}
+function parity8(n){let c=0; for(let i=0;i<8;i++) if(n&(1<<i)) c++; return c%2===0?1:0;}
+
+renderQuiz('quiz-s111',[
+  {q:'ZF=1 表示什么？',opts:['结果为负','结果为零','结果有进位','结果溢出'],a:1,exp:'Zero Flag：结果为 0 时 ZF=1。'},
+  {q:'对于有符号运算，判断是否溢出应看哪个标志？',opts:['CF','OF','ZF','PF'],a:1,exp:'OF（Overflow Flag）用于有符号溢出；CF 用于无符号进位/借位。'},
+  {q:'mov 指令通常对标志位的影响是？',opts:['全部清零','全部置1','不影响标志位','只影响ZF'],a:2,exp:'mov/push/pop 等传送类指令一般不影响标志位。'}
+]);
+renderQuiz('quiz-s116',[
+  {q:'adc ax,bx 的含义是？',opts:['ax=ax+bx','ax=ax+bx+CF','ax=ax+bx-CF','ax=ax+CF'],a:1,exp:'adc = add with carry，把 CF 也加进去。'},
+  {q:'做 32 位加法 dx:ax + cx:bx，低位应使用？',opts:['adc ax,bx','add ax,bx','sbb ax,bx','sub ax,bx'],a:1,exp:'低 16 位用 add 产生进位到 CF，高 16 位再用 adc dx,cx 吸收进位。'}
+]);
+renderQuiz('quiz-s118',[
+  {q:'cmp ax,bx 与 sub ax,bx 的主要区别是？',opts:['cmp 不影响标志','cmp 不写回结果，只改标志','sub 不改标志','没有区别'],a:1,exp:'cmp 做减法比较但丢弃结果，仅设置标志位。'},
+  {q:'无符号比较“低于”应使用哪条条件转移？',opts:['jl','jb','js','jo'],a:1,exp:'jb/jnae 看 CF=1，用于无符号低于。jl 用于有符号小于。'}
+]);
+renderQuiz('quiz-s1110',[
+  {q:'cld 指令的作用是？',opts:['DF=1，地址递减','DF=0，地址递增','清除CF','清除方向寄存器'],a:1,exp:'cld clear direction flag，使串操作后 si/di 递增。'},
+  {q:'rep movsb 重复次数由哪个寄存器决定？',opts:['AX','BX','CX','DX'],a:2,exp:'rep 使用 CX 作为重复计数。'}
+]);
+renderQuiz('quiz-s1111',[
+  {q:'pushf 的作用是？',opts:['压入AX','把标志寄存器压栈','弹出标志寄存器','设置所有标志'],a:1,exp:'pushf 将 FLAGS 压入栈；popf 从栈弹出到 FLAGS。'},
+  {q:'Debug 显示 NV UP EI PL NZ NA PO NC 中，NZ 表示？',opts:['ZF=1','ZF=0','SF=0','CF=0'],a:1,exp:'NZ = Not Zero，即 ZF=0。'}
+]);
+renderQuiz('quiz-summary',[
+  {q:'判断有符号数 a<b（cmp a,b 后）应使用？',opts:['jb','jl','ja','jz'],a:1,exp:'有符号小于用 jl/jnge，依据 SF!=OF。'}
+]);
+
+document.getElementById('fCalc').onclick=function(){
+  const a=parseInt(document.getElementById('fA').value,16)&0xFF;
+  const b=parseInt(document.getElementById('fB').value,16)&0xFF;
+  const r=a+b;
+  const res=r&0xFF;
+  const cf=r>0xFF?1:0;
+  const sf=(res&0x80)?1:0;
+  const zf=res===0?1:0;
+  const pf=parity8(res);
+  const sa=(a&0x80)?1:0, sb=(b&0x80)?1:0, sr=(res&0x80)?1:0;
+  const of=(sa===sb && sa!==sr)?1:0;
+  document.getElementById('fOut').textContent=
+`AL=${hex(a)} (${a}, 有符号${(a<<24)>>24})\nB =${hex(b)} (${b}, 有符号${(b<<24)>>24})\nAL+B = ${hex(r,3)} -> 8位结果 ${hex(res)} (${res}, 有符号${(res<<24)>>24})\n\nCF=${cf}  (无符号进位)\nOF=${of}  (有符号溢出：同号相加变号?)\nSF=${sf}  (结果最高位)\nZF=${zf}  (结果为零?)\nPF=${pf}  (低8位1的个数为${pf?'偶数':'奇数'})`;
+};
+</script>
+</body>
+</html>

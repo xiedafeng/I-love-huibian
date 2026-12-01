@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第十三章 int指令 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+.img-box{margin:14px 0;text-align:center}
+.img-box img{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.img-box .cap{color:var(--dim);font-size:12.5px;margin-top:6px;line-height:1.6}
+.img-box .cap a{color:var(--accent-cyan)}
+.stackline{font-family:var(--mono);font-size:12.5px;color:var(--dim);margin:4px 0}
+.stackline b{color:var(--accent-amber)}
+.fnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.fnrow label{font-family:var(--mono);font-size:12px;color:var(--dim);min-width:70px}
+</style>
+</head>
+<body data-next="汇编语言第十四章-端口-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM · CH13</div>
+  <div class="logo-sub">int 指令</div>
+  <a href="#s131">13.1 int 指令</a>
+  <a href="#s132">13.2 编写中断例程</a>
+  <a href="#s133">13.3 int/iret 与栈</a>
+  <a href="#s134">13.4-13.5 BIOS 与 DOS</a>
+  <a href="#s136">13.6 int 10H 应用</a>
+  <a href="#s137">13.7 int 21H 应用</a>
+  <a href="#s13lab">实验 13</a>
+  <a href="#summary">本章小结</a>
+</nav>
+<main>
+<h1>第十三章　int 指令</h1>
+<p class="subtitle">一句话概括：<code>int n</code> 就是“用指令引发 n 号中断”；据此可以<strong>自己编写中断例程供别的程序调用</strong>——这正是 BIOS、DOS 提供系统服务的原理。</p>
+
+<section id="s131">
+  <h2 class="sec"><span class="num">13.1</span>int 指令</h2>
+  <pre class="code">int n        ; 引发 n 号中断：pushf / 清 IF、TF / push CS / push IP / 转入入口</pre>
+  <p><code>int</code> 引发的中断过程和第 12 章描述的完全一样：取得类型码 n → 标志入栈并清 IF/TF → CS、IP 入栈 → 从中断向量表取入口地址转入。</p>
+  <table>
+    <tr><th>对比</th><th>call</th><th>int n</th></tr>
+    <tr><td>压栈内容</td><td>只压返回地址（IP 或 CS:IP）</td><td><strong>还要压标志寄存器</strong>（FLAGS）</td></tr>
+    <tr><td>标志影响</td><td>不改变 IF/TF</td><td>自动清 <code>IF=0</code>、<code>TF=0</code></td></tr>
+    <tr><td>返回指令</td><td><code>ret</code> / <code>retf</code></td><td><code>iret</code>（同时恢复标志）</td></tr>
+    <tr><td>入口定位</td><td>由指令中的目标决定</td><td>由中断向量表 n 号表项决定</td></tr>
+  </table>
+  <div class="card"><b class="key">常见内置用法：</b><code>int 21H</code> 调用 DOS 服务，<code>int 10H</code> 调用 BIOS 显示服务——它们都是“系统调用”。</div>
+  <div class="quiz" id="quiz-s131"></div>
+</section>
+
+<section id="s132">
+  <h2 class="sec"><span class="num">13.2</span>编写供应用程序调用的中断例程</h2>
+  <p><b>例：</b>编写 <code>7CH</code> 号中断例程，求一个 word 型数据的平方。参数 <code>(ax)</code>=待求数，返回 <code>(dx:ax)</code>=平方结果。</p>
+  <pre class="code">assume cs:code
+code segment
+start:  mov ax,cs
+        mov ds,ax
+        mov si,offset sqr
+        mov ax,0
+        mov es,ax
+        mov di,200H                  ; 安装到 0:200
+        mov cx,offset sqrend-offset sqr
+        cld
+        rep movsb
+
+        mov ax,0
+        mov es,ax
+        mov word ptr es:[7CH*4],200H   ; 改 7CH 号表项 IP
+        mov word ptr es:[7CH*4+2],0    ; 改 7CH 号表项 CS
+        mov ax,4C00H
+        int 21H
+
+sqr:    mul ax                       ; ax*ax → dx:ax
+        iret
+sqrend: nop
+code ends
+end start</pre>
+  <div class="grid2">
+    <div class="card"><b class="key">安装方法</b><br>与第 12 章相同：<strong>复制代码到常驻区 + 改中断向量表</strong>。这里的向量号是 7CH，表项地址 <code>7CH×4 = 1F0H</code>。</div>
+    <div class="card amber"><b class="key">调用约定</b><br>例程必须遵守参数/返回值放在哪里的约定，并在末尾用 <code>iret</code> 返回；调用方只需 <code>mov ax,数值</code> 然后 <code>int 7CH</code>。</div>
+  </div>
+  <div class="card red"><b class="key">寄存器保护：</b>例程内部若用到调用方还要用的寄存器，应在开头 <code>push</code>、结尾 <code>pop</code> 配对恢复，否则破坏调用方状态。</div>
+  <div class="quiz" id="quiz-s132"></div>
+</section>
+
+<section id="s133">
+  <h2 class="sec"><span class="num">13.3</span>对 int、iret 和栈的深入理解</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">int 压栈顺序</b><br><code>标志寄存器 → CS → IP</code>（先压的后弹出，IP 最后压、位于栈顶）。</div>
+    <div class="card amber"><b class="key">iret 弹出顺序</b><br><code>IP → CS → 标志寄存器</code>。所以 <code>iret</code> 之前栈顶必须是 IP。</div>
+  </div>
+  <div class="card red"><b class="key">致命细节：</b>若在例程里 <code>push</code> 了数据却忘记 <code>pop</code>，<code>iret</code> 就会把错误数据当成返回 IP，程序返回到错误地址。</div>
+
+  <div class="sim" id="sim-intstack">
+    <div class="sim-title">int 压栈 / iret 出栈 步进模拟器（含“修改返回地址”）</div>
+    <div class="row">
+      <button id="isStep">单步</button><button id="isReset">重置</button>
+      <label><input type="checkbox" id="isMod"> 修改返回 IP</label>
+      <label>位移 bx(十进制)</label><input id="isDisp" value="0" style="width:80px">
+    </div>
+    <div class="out" id="isOut"></div>
+  </div>
+
+  <h3>“iret 代替 jmp”：修改栈中返回地址</h3>
+  <p>利用 <code>iret</code> 从栈顶取 IP 的特性，可以在例程里修改这个 IP，使程序“返回到别处”：</p>
+  <pre class="code">lp:     push bp
+        mov  bp,sp
+        add  [bp+2],bx      ; 修改栈中保存的返回 IP（[bp+2] 正是返回地址）
+        pop  bp
+        iret</pre>
+  <div class="card"><b class="key">检测点 13.1：</b>用 <code>7CH</code> 例程实现 <code>loop</code> 功能时，转移位移通过 <code>bx</code> 传送；<code>bx</code> 是 16 位寄存器，最大转移位移范围为 <strong>−32768 ~ 32767</strong>。调用前用 <code>mov bx,offset s - offset se</code> 计算位移。</div>
+
+  <h3>检测点 13.2</h3>
+  <p>判断正误：（1）可以编程改变 <code>FFFF:0</code> 处的指令，使 CPU 不执行 BIOS 的检测初始化程序；（2）<code>int 19H</code> 中断例程可以由 DOS 提供。</p>
+  <details style="background:#0f1620;border:1px solid var(--line);padding:10px;border-radius:6px;margin-top:8px">
+    <summary style="cursor:pointer;color:var(--accent-amber)">参考答案</summary>
+    <p style="margin-top:8px">（1）<strong>错误</strong>。<code>FFFF:0</code> 位于 ROM，只能读不能写，程序无法改变它。</p>
+    <p style="margin-top:6px">（2）<strong>错误</strong>。<code>int 19H</code> 是 BIOS 提供的引导例程（读引导扇区、启动操作系统），固化在 ROM 中，DOS 无法提供。</p>
+  </details>
+  <div class="quiz" id="quiz-s133"></div>
+</section>
+
+<section id="s134">
+  <h2 class="sec"><span class="num">13.4-13.5</span>BIOS 与 DOS 提供的中断例程及安装过程</h2>
+  <table>
+    <tr><th>中断</th><th>提供者</th><th>常见功能</th></tr>
+    <tr><td><code>int 10H</code></td><td>BIOS（ROM 中）</td><td>显示服务：设置光标、写字符/属性</td></tr>
+    <tr><td><code>int 16H</code></td><td>BIOS</td><td>键盘服务：读键盘缓冲区</td></tr>
+    <tr><td><code>int 13H</code></td><td>BIOS</td><td>磁盘服务：读/写扇区</td></tr>
+    <tr><td><code>int 21H</code></td><td>DOS</td><td>字符串显示、程序返回、文件操作</td></tr>
+  </table>
+  <h3>安装过程</h3>
+  <ol>
+    <li>开机后，CPU 从 <code>FFFF:0000</code> 开始执行 BIOS 中的程序（ROM 固化代码）；</li>
+    <li>BIOS 初始化硬件，并把自身中断例程的入口<strong>写入中断向量表</strong>；</li>
+    <li>BIOS 执行引导程序，把操作系统装入内存；</li>
+    <li>操作系统启动后，把 DOS 中断例程装入内存，并<strong>改写</strong>相关中断向量。</li>
+  </ol>
+  <div class="card amber"><b class="key">谁提供什么：</b>BIOS 例程固化在主板 ROM，开机时由硬件装好向量；DOS 例程在启动时由 <code>IO.SYS</code>、<code>MSDOS.SYS</code> 装入并设置向量。ROM 只能读不能写。</div>
+  <div class="quiz" id="quiz-s134"></div>
+</section>
+
+<section id="s136">
+  <h2 class="sec"><span class="num">13.6</span>BIOS 中断例程应用（int 10H）</h2>
+  <pre class="code">; 设置光标位置：(ah)=2，(bh)=页号，(dh)=行号，(dl)=列号
+mov ah,2
+mov bh,0
+mov dh,5
+mov dl,12
+int 10H
+
+; 在光标位置显示字符：(ah)=9，(al)=字符，(bh)=页号，(bl)=属性，(cx)=重复次数
+mov ah,9
+mov al,'a'
+mov bl,7            ; 属性：黑底白字
+mov bh,0
+mov cx,3
+int 10H</pre>
+  <div class="card"><b class="key">属性字节：</b>高 4 位是背景色，低 4 位是前景色；<code>07H</code> 黑底白字，<code>4EH</code> 红底黄字等。</div>
+
+  <div class="sim" id="sim-fn">
+    <div class="sim-title">中断例程参数速查与代码生成</div>
+    <div class="row">
+      <label>功能</label>
+      <select id="fnSel">
+        <option value="cur">int 10H / AH=2 设置光标</option>
+        <option value="chr">int 10H / AH=9 显示字符</option>
+        <option value="str">int 21H / AH=9 显示字符串</option>
+        <option value="ret">int 21H / AH=4CH 程序返回</option>
+      </select>
+      <button id="fnGen">生成代码</button>
+    </div>
+    <div id="fnInputs"></div>
+    <div class="out" id="fnOut"></div>
+  </div>
+  <div class="quiz" id="quiz-s136"></div>
+</section>
+
+<section id="s137">
+  <h2 class="sec"><span class="num">13.7</span>DOS 中断例程应用（int 21H）</h2>
+  <pre class="code">; 显示字符串：(ah)=9，ds:dx 指向以 '$' 结尾的字符串
+mov ah,9
+mov dx,offset string
+int 21H
+
+; 程序返回：(ah)=4CH
+mov ax,4C00H
+int 21H</pre>
+  <div class="card red"><b class="key">结束符不同：</b>DOS 的 9 号功能用 <code>$</code> 作字符串结束符；BIOS 的显示功能靠字符个数/位置控制，不用 <code>$</code>。混用会显示乱码或多显示字符。</div>
+  <div class="quiz" id="quiz-s137"></div>
+</section>
+
+<section id="s13lab">
+  <h2 class="sec"><span class="num">实验</span>实验 13　编写、应用中断例程</h2>
+  <p><b>（1）</b>编写并安装 <code>int 7CH</code> 例程，功能为显示一个以 0 结束的字符串，安装在 <code>0:200</code>。参数：<code>(dh)</code>=行、<code>(dl)</code>=列、<code>(cl)</code>=颜色、<code>ds:si</code>=字符串首地址。跟踪 <code>int</code>、<code>iret</code> 执行前后 CS、IP 和栈的变化。</p>
+  <p><b>（2）</b>编写并安装 <code>int 7CH</code> 例程，完成 <code>loop</code> 功能。参数：<code>(cx)</code>=循环次数、<code>(bx)</code>=位移。核心是 13.3 节的 <code>add [bp+2],bx</code> 技巧，且 <code>jcxz</code> 判断 <code>(cx)=0</code> 时不修改。</p>
+  <p><b>（3）</b>用 <code>int 10H</code> 的 2 号功能定位光标、<code>int 21H</code> 的 9 号功能显示字符串，在第 2/4/6/8 行显示 4 句英文诗。<code>row</code> 表提供行号、<code>dw</code> 表提供字符串偏移，两者用同一个下标定位——这就是“用表代替分支”。</p>
+  <div class="card amber"><b class="key">提示：</b>（1）（2）的例程都要用 <code>iret</code> 收尾；内部用到的寄存器要 <code>push</code>/<code>pop</code> 保护，保证栈平衡。</div>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速查</h2>
+  <table>
+    <tr><th>主题</th><th>要点</th></tr>
+    <tr><td>int n</td><td>指令引发 n 号中断：压 FLAGS、CS、IP，清 IF/TF，按向量表转入</td></tr>
+    <tr><td>int vs call</td><td>int 多压标志寄存器、清 IF/TF，用 iret 返回并恢复标志</td></tr>
+    <tr><td>编写例程</td><td>复制到常驻区 + 改中断向量表 + 遵守调用约定 + iret 收尾</td></tr>
+    <tr><td>int/iret 与栈</td><td>压栈 FLAGS→CS→IP，弹出 IP→CS→FLAGS；栈顶必须是 IP</td></tr>
+    <tr><td>修改返回地址</td><td><code>add [bp+2],bx</code> 改栈中 IP，用 iret 实现 near jmp/loop</td></tr>
+    <tr><td>BIOS/DOS</td><td>10H 显示、16H 键盘、13H 磁盘（BIOS）；21H DOS 服务与程序返回</td></tr>
+    <tr><td>字符串结束符</td><td>DOS 9 号功能用 <code>$</code>；BIOS 按个数/位置控制</td></tr>
+  </table>
+  <div class="quiz" id="quiz-summary"></div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第十三章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px">本章为页面内联自绘/代码示例，未使用外部图片。</p>
+  <p style="margin-top:8px"><a href="汇编语言第十二章-内中断-交互学习.html">← 第十二章</a> · <a href="汇编语言第十四章-端口-交互学习.html">第十四章 →</a></p>
+</footer>
+</main>
+
+<script src="common.js"></script>
+<script>
+function hx(n,w){return ((n>>>0)&((1<<(w*4))-1)).toString(16).toUpperCase().padStart(w,'0')+'H';}
+
+/* ---- 13.3 int / iret 栈步进器 ---- */
+(function(){
+  let step=0;
+  const out=document.getElementById('isOut');
+  const sp0=0x0010, flags=0x3244, cs=0x0B00, ip=0x0100, retIP=0x0103, handler=0x0200;
+  function draw(){
+    const mod=document.getElementById('isMod').checked;
+    const disp=parseInt(document.getElementById('isDisp').value,10);
+    const d=Number.isNaN(disp)?0:disp;
+    const finalIP=mod?((retIP+d)&0xFFFF):retIP;
+    const scenes=[
+      '初始：CS:IP = '+hx(cs,4)+':'+hx(ip,4)+'，SP = '+hx(sp0,4)+'，FLAGS = '+hx(flags,4)+'\n栈为空。',
+      '执行 int 7CH — 步骤1：pushf\n  SP: '+hx(sp0,4)+' -> '+hx(sp0-2,4)+'\n  栈['+hx(sp0-2,4)+'] = '+hx(flags,4)+'（标志）\n  同时清 IF=0、TF=0',
+      '步骤2：push CS\n  SP: '+hx(sp0-2,4)+' -> '+hx(sp0-4,4)+'\n  栈['+hx(sp0-4,4)+'] = '+hx(cs,4)+'（段地址）',
+      '步骤3：push IP（返回地址）\n  SP: '+hx(sp0-4,4)+' -> '+hx(sp0-6,4)+'\n  栈['+hx(sp0-6,4)+'] = '+hx(retIP,4)+'（返回 IP，位于栈顶）\n  例程中执行 push bp; mov bp,sp 后，[bp+2] 即此返回 IP。',
+      '步骤4：转入 7CH 例程入口\n  从 0000:01F0H 取出 IP = '+hx(handler,4)+'（7CH×4=1F0H）\n  从 0000:01F2H 取出 CS = 0000H\n  CS:IP = 0000:'+hx(handler,4)+'，开始执行例程。',
+      'iret 返回：按反序弹出\n  pop IP  ← 栈['+hx(sp0-6,4)+'] = '+hx(retIP,4)+(mod?(' → 被改为 '+hx(finalIP,4)+'（+'+d+'）'):'')
+        +'\n  pop CS  ← 栈['+hx(sp0-4,4)+'] = '+hx(cs,4)+'\n  pop FLAGS ← 栈['+hx(sp0-2,4)+'] = '+hx(flags,4)+'\n  SP: '+hx(sp0-6,4)+' -> '+hx(sp0,4)
+        +'\n返回 CS:IP = '+hx(cs,4)+':'+hx(finalIP,4)+(mod?'\n（修改了返回 IP，等效于 jmp near ptr / loop）':'\n（正常返回 int 的下一条指令）')
+    ];
+    out.textContent=scenes[Math.min(step,5)]+'\n\n[单步 '+Math.min(step,5)+'/5]';
+  }
+  document.getElementById('isStep').onclick=function(){step=Math.min(step+1,5);draw();};
+  document.getElementById('isReset').onclick=function(){step=0;draw();};
+  document.getElementById('isMod').onchange=draw;
+  document.getElementById('isDisp').oninput=draw;
+  draw();
+})();
+
+/* ---- 13.6/13.7 中断例程参数速查与代码生成 ---- */
+(function(){
+  const sel=document.getElementById('fnSel');
+  const box=document.getElementById('fnInputs');
+  const out=document.getElementById('fnOut');
+  function input(id,label,val){return '<div class="fnrow"><label>'+label+'</label><input id="'+id+'" value="'+val+'" style="width:90px"></div>';}
+  function build(){
+    const v=sel.value;
+    if(v==='cur') box.innerHTML=input('fnA','bh(页)','0')+input('fnB','dh(行)','5')+input('fnC','dl(列)','12');
+    else if(v==='chr') box.innerHTML=input('fnA','al(字符)','a')+input('fnB','bl(属性)','7')+input('fnC','cx(次数)','3')+input('fnD','bh(页)','0');
+    else if(v==='str') box.innerHTML=input('fnA','dx(偏移)','offset string');
+    else box.innerHTML='<div class="kv">无固定参数：(ah)=4CH，固定写法 mov ax,4C00H</div>';
+    out.textContent='选择功能后点击“生成代码”。';
+  }
+  function val(id){const e=document.getElementById(id);return e?e.value:'';}
+  function gen(){
+    const v=sel.value;
+    if(v==='cur'){
+      out.textContent='; int 10H / AH=2 设置光标\nmov ah,2\nmov bh,'+val('fnA')+'\nmov dh,'+val('fnB')+'\nmov dl,'+val('fnC')+'\nint 10H\n\n说明：bh=页号，dh=行号，dl=列号（行列从 0 开始）。';
+    }else if(v==='chr'){
+      out.textContent='; int 10H / AH=9 在光标处显示字符\nmov ah,9\nmov al,\''+val('fnA')+'\'\nmov bl,'+val('fnB')+'   ; 属性：高4位背景/低4位前景\nmov bh,'+val('fnD')+'\nmov cx,'+val('fnC')+'\nint 10H\n\n说明：al=字符，bl=属性(07H=黑底白字)，cx=重复次数。';
+    }else if(v==='str'){
+      out.textContent='; int 21H / AH=9 显示字符串\nmov ah,9\nmov dx,'+val('fnA')+'\nint 21H\n\n; 数据段中：string db \'Hello\',\'$\'\n说明：ds:dx 指向字符串，必须以 \'$\' 结尾（不是 0）。';
+    }else{
+      out.textContent='; int 21H / AH=4CH 程序返回 DOS\nmov ax,4C00H\nint 21H\n\n说明：ah=4CH，al=返回码(00H)。这是程序结束的标准写法。';
+    }
+  }
+  sel.onchange=build;
+  document.getElementById('fnGen').onclick=gen;
+  build();
+})();
+
+renderQuiz('quiz-s131',[
+  {q:'int n 与 call 相比，多做了什么？',opts:['多压一个返回地址','压入标志寄存器并清 IF/TF','什么都不多','多修改 DS'],a:1,exp:'int 除压返回地址外还压 FLAGS，并清 IF、TF；返回用 iret 恢复标志。'},
+  {q:'int 指令的返回应使用哪条指令？',opts:['ret','retf','iret','jmp'],a:2,exp:'int 压入了 FLAGS、CS、IP，必须用 iret 按反序弹出恢复。'}
+]);
+renderQuiz('quiz-s132',[
+  {q:'编写中断例程并返回 DOS 的正确收尾是？',opts:['ret','int 21H / AH=4CH，最后 iret','loop','jmp'],a:1,exp:'安装程序用 int 21H/4CH 返回 DOS；中断例程本身用 iret 返回调用者。'},
+  {q:'7CH 号中断的表项地址是？',opts:['7CH','1F0H','1F4H','7CH×2'],a:1,exp:'7CH×4 = 1F0H；低字放 IP，高字放 CS。'}
+]);
+renderQuiz('quiz-s133',[
+  {q:'int 压栈顺序是？',opts:['IP、CS、FLAGS','FLAGS、CS、IP','CS、IP、FLAGS','FLAGS、IP、CS'],a:1,exp:'先 pushf（FLAGS），再 push CS，最后 push IP；IP 在栈顶。'},
+  {q:'若例程中 push 后忘记 pop 就 iret，会？',opts:['正常','返回错误地址','卡死在例程','自动修复'],a:1,exp:'栈顶不再是返回 IP，iret 会弹出错误数据当 IP，导致返回错误地址。'},
+  {q:'用 bp 指向栈顶后，栈中返回 IP 位于？',opts:['[bp]','[bp+2]','[bp-2]','[bp+4]'],a:1,exp:'push bp; mov bp,sp 后，[bp] 是旧 bp，[bp+2] 正是 int 压入的返回 IP。'}
+]);
+renderQuiz('quiz-s134',[
+  {q:'int 10H 中断例程由谁提供？',opts:['DOS','BIOS（ROM）','应用程序','用户自己'],a:1,exp:'int 10H 是 BIOS 显示服务，固化在 ROM；int 21H 才是 DOS 服务。'},
+  {q:'开机后 CPU 从哪个地址开始执行 BIOS？',opts:['0000:0000','FFFF:0000','0:200','B800:0000'],a:1,exp:'复位后 CS:IP = FFFF:0000，执行 ROM 中的 BIOS 程序，然后初始化并装入操作系统。'}
+]);
+renderQuiz('quiz-s136',[
+  {q:'int 10H / AH=2 的功能是？',opts:['显示字符','设置光标位置','读键盘','程序返回'],a:1,exp:'AH=2 设置光标：bh=页号，dh=行号，dl=列号。'},
+  {q:'int 10H 属性字节 07H 表示？',opts:['白底黑字','黑底白字','红底黄字','蓝底绿字'],a:1,exp:'07H：高4位=0 黑底，低4位=7 白字，即黑底白字；4EH 才是红底黄字。'}
+]);
+renderQuiz('quiz-s137',[
+  {q:'DOS 的 int 21H / AH=9 显示字符串时，字符串以什么结尾？',opts:['0','$','回车符','空格'],a:1,exp:'DOS 9 号功能用 \'$\' 作结束符；0 结尾是 show_str 子程序自己的约定，不要混淆。'},
+  {q:'程序返回 DOS 的标准写法是？',opts:['ret','mov ax,4C00H; int 21H','int 10H','pop ax'],a:1,exp:'AH=4CH（常写 mov ax,4C00H）+ int 21H 返回 DOS。'}
+]);
+renderQuiz('quiz-summary',[
+  {q:'要实现“从中断例程返回到别处”，可以在 iret 前修改栈中的？',opts:['CS','IP（[bp+2]）','FLAGS','SP'],a:1,exp:'修改栈顶的返回 IP（如 add [bp+2],bx），iret 弹出后就从新地址继续执行。'}
+]);
+</script>
+</body>
+</html>

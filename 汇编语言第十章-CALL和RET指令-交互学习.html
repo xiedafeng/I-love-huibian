@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第十章 CALL和RET指令 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+.img-box{margin:14px 0;text-align:center}
+.img-box img{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.img-box .cap{color:var(--dim);font-size:12.5px;margin-top:6px;line-height:1.6}
+.img-box .cap a{color:var(--accent-cyan)}
+</style>
+</head>
+<body data-next="汇编语言第十一章-标志寄存器-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM · CH10</div>
+  <div class="logo-sub">CALL 和 RET 指令</div>
+  <a href="#s101">10.1 ret/retf</a>
+  <a href="#s102">10.2-10.6 call</a>
+  <a href="#s107">10.7 call+ret 配合</a>
+  <a href="#s108">10.8 mul</a>
+  <a href="#s109">10.9-10.12 模块化</a>
+  <a href="#s10lab">实验10 / 课程设计1</a>
+  <a href="#summary">本章小结</a>
+</nav>
+<main>
+<h1>第十章　CALL 和 RET 指令</h1>
+<p class="subtitle">一句话概括：<code>call</code> = <strong>压栈 + 转移</strong>，<code>ret</code> = <strong>出栈 + 转移</strong>；两者配合就是“子程序调用与返回”，也是理解中断机制的基础。</p>
+
+<section id="s101">
+  <h2 class="sec"><span class="num">10.1</span>ret 和 retf</h2>
+  <table>
+    <tr><th>指令</th><th>操作</th><th>含义</th></tr>
+    <tr><td><code>ret</code></td><td><code>pop IP</code></td><td>段内返回；SP = SP + 2</td></tr>
+    <tr><td><code>retf</code></td><td><code>pop IP; pop CS</code></td><td>段间返回；SP = SP + 4</td></tr>
+  </table>
+  <div class="card red"><b class="key">关键：</b><code>ret</code>/<code>retf</code> 从<strong>栈顶</strong>取返回地址。调用前栈顶必须是正确的地址（通常由 <code>call</code> 压入）。若栈被破坏，返回就会飞到错误位置。</div>
+  <div class="quiz" id="quiz-s101"></div>
+</section>
+
+<section id="s102">
+  <h2 class="sec"><span class="num">10.2-10.6</span>call 指令的四种形式</h2>
+  <p><code>call</code> 做两件事：<strong>把当前返回地址压栈</strong>，然后<strong>转移到目标地址</strong>。</p>
+  <table>
+    <tr><th>形式</th><th>压栈</th><th>转移</th><th>配对返回</th></tr>
+    <tr><td><code>call 标号</code></td><td>push IP</td><td>IP = IP + 16位位移（段内近转移）</td><td><code>ret</code></td></tr>
+    <tr><td><code>call far ptr 标号</code></td><td>push CS; push IP</td><td>CS:IP = 标号段:偏移</td><td><code>retf</code></td></tr>
+    <tr><td><code>call 16位reg</code></td><td>push IP</td><td>IP = (reg)</td><td><code>ret</code></td></tr>
+    <tr><td><code>call word ptr mem</code></td><td>push IP</td><td>IP = (mem)</td><td><code>ret</code></td></tr>
+    <tr><td><code>call dword ptr mem</code></td><td>push CS; push IP</td><td>IP=(mem), CS=(mem+2)</td><td><code>retf</code></td></tr>
+  </table>
+
+  <div class="img-box">
+    <img src="images/commons-call-stack-layout.svg" alt="调用栈布局示意图（Wikimedia Commons）" style="max-width:520px;background:#fff;padding:8px">
+    <div class="cap">补充图：通用调用栈（call stack）布局示意，展示栈帧、返回地址、参数/局部变量等概念。来源：Wikimedia Commons，<a href="https://commons.wikimedia.org/wiki/File:Call_stack_layout.svg" target="_blank" rel="noopener">File:Call_stack_layout.svg</a>，R. S. Shaw，Public Domain / CC0。注意：这是通用调用栈概念图；8086 实模式下 <code>call/ret</code> 主要压入/弹出 IP（或 CS:IP），具体栈帧布局由程序约定决定。</div>
+  </div>
+
+  <div class="sim" id="sim-call">
+    <div class="sim-title">CALL / RET 栈变化模拟器</div>
+    <div class="row">
+      <label>场景</label>
+      <select id="callMode"><option value="near">call 标号 + ret（段内）</option><option value="far">call far ptr + retf（段间）</option></select>
+      <button id="callStep">单步</button><button id="callReset">重置</button>
+    </div>
+    <div class="out" id="callOut"></div>
+  </div>
+  <div class="quiz" id="quiz-s102"></div>
+</section>
+
+<section id="s107">
+  <h2 class="sec"><span class="num">10.7</span>call 和 ret 的配合使用</h2>
+  <pre class="code">assume cs:code
+code segment
+start:  mov ax,1
+        mov cx,3
+        call s          ; 调用子程序
+        mov bx,ax
+        mov ax,4C00H
+        int 21H
+    s:  add ax,ax
+        loop s
+        ret
+code ends
+end start</pre>
+  <p><code>call</code> 压入的返回地址 + <code>ret</code> 弹出的地址，构成子程序的调用与返回。主程序用 <code>call</code> 调用，子程序末尾用 <code>ret</code> 返回。</p>
+  <div class="card green"><b class="key">框架：</b>具有子程序的源程序框架——主程序负责初始化、调用、退出；子程序完成特定功能并 <code>ret</code>。参数用寄存器、内存或栈传递。</div>
+  <div class="quiz" id="quiz-s107"></div>
+</section>
+
+<section id="s108">
+  <h2 class="sec"><span class="num">10.8</span>mul 指令</h2>
+  <table>
+    <tr><th>乘法</th><th>被乘数</th><th>乘数</th><th>结果</th></tr>
+    <tr><td>8 位 × 8 位</td><td><code>AL</code></td><td>8 位 reg/内存</td><td><code>AX</code></td></tr>
+    <tr><td>16 位 × 16 位</td><td><code>AX</code></td><td>16 位 reg/内存</td><td><code>DX:AX</code>（高 16 位在 DX）</td></tr>
+  </table>
+  <div class="card amber"><b class="key">注意：</b><code>mul</code> 是<strong>无符号乘法</strong>；有符号乘法用 <code>imul</code>。乘数位数由操作数决定：<code>mul bl</code> 与 <code>mul bx</code> 完全不同。</div>
+  <div class="sim" id="sim-mul">
+    <div class="sim-title">mul 计算器</div>
+    <div class="row">
+      <label>类型</label><select id="mulSize"><option value="8">8位: AL * r/m8</option><option value="16">16位: AX * r/m16</option></select>
+      <label>被乘数(hex)</label><input id="mulA" value="64" style="width:80px">
+      <label>乘数(hex)</label><input id="mulB" value="10" style="width:80px">
+      <button id="mulCalc">计算</button>
+    </div>
+    <div class="out" id="mulOut"></div>
+  </div>
+  <div class="quiz" id="quiz-s108"></div>
+</section>
+
+<section id="s109">
+  <h2 class="sec"><span class="num">10.9-10.12</span>模块化程序设计、参数与寄存器冲突</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">参数传递</b><ul><li>寄存器：参数少、简单</li><li>内存：批量数据，传首地址+长度</li><li>栈：通用，但要注意栈平衡</li></ul></div>
+    <div class="card"><b class="key">寄存器冲突</b>子程序用到的寄存器可能被主程序使用。解决：子程序开头 <code>push</code> 保存，结尾 <code>pop</code> 恢复（顺序相反）。</div>
+  </div>
+  <pre class="code">; 子程序标准保护模式
+subp: push ax
+      push cx
+      ...       ; 使用 ax,cx
+      pop cx
+      pop ax
+      ret</pre>
+  <div class="card red"><b class="key">栈平衡：</b>如果子程序用栈传参或自己 push 了数据，返回前必须把栈恢复到 call 压入返回地址时的状态，否则 <code>ret</code> 会弹出错误地址。</div>
+  <div class="quiz" id="quiz-s109"></div>
+</section>
+
+<section id="s10lab">
+  <h2 class="sec"><span class="num">实验</span>实验 10 编写子程序 / 课程设计 1</h2>
+  <h3>实验 10：编写子程序</h3>
+  <ol>
+    <li><b>show_str</b>：在指定位置用指定颜色显示 0 结尾字符串。参数：<code>(dh)=行</code>、<code>(dl)=列</code>、<code>(cl)=颜色</code>、<code>ds:si</code> 指向字符串。</li>
+    <li><b>divdw</b>：解决除法溢出，进行不产生溢出的除法。参数 <code>(ax)=被除数低16位</code>、<code>(dx)=高16位</code>、<code>(cx)=除数</code>；返回 <code>(ax)=商低16位</code>、<code>(dx)=商高16位</code>、<code>(cx)=余数</code>。公式：<code>X/N = int(H/N)*65536 + [rem(H/N)*65536 + L]/N</code>。</li>
+    <li><b>dtoc</b>：将 word 转为表示十进制数的字符串，0 结尾。</li>
+  </ol>
+  <h3>课程设计 1</h3>
+  <p>将实验 7 中 Power idea 公司数据按格式显示在屏幕上。综合运用 <code>divdw</code>、<code>dtoc</code>、<code>show_str</code>、寻址、循环。注意年份/收入/雇员/人均收入的显示对齐与除法溢出处理。</p>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速查</h2>
+  <table>
+    <tr><th>指令</th><th>压栈</th><th>转移</th><th>返回</th></tr>
+    <tr><td><code>call 标号</code></td><td>IP</td><td>段内近位移</td><td><code>ret</code></td></tr>
+    <tr><td><code>call far ptr 标号</code></td><td>CS, IP</td><td>段间直接</td><td><code>retf</code></td></tr>
+    <tr><td><code>call reg / word ptr mem</code></td><td>IP</td><td>段内间接</td><td><code>ret</code></td></tr>
+    <tr><td><code>call dword ptr mem</code></td><td>CS, IP</td><td>段间间接</td><td><code>retf</code></td></tr>
+    <tr><td><code>mul r/m8</code></td><td colspan="3">AX = AL * r/m8（无符号）</td></tr>
+    <tr><td><code>mul r/m16</code></td><td colspan="3">DX:AX = AX * r/m16（无符号）</td></tr>
+  </table>
+  <div class="quiz" id="quiz-summary"></div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第十章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px">图片来源：Wikimedia Commons <a href="https://commons.wikimedia.org/wiki/File:Call_stack_layout.svg" target="_blank" rel="noopener">Call_stack_layout.svg</a>（R. S. Shaw，Public Domain / CC0，用作通用调用栈概念示意）；其余为页面内联自绘/代码示例。</p>
+  
+  <p style="margin-top:8px"><a href="汇编语言第九章-转移指令的原理-交互学习.html">← 第九章</a> · <a href="汇编语言第十一章-标志寄存器-交互学习.html">第十一章 →</a></p>
+</footer>
+</main>
+
+<script src="common.js"></script>
+<script>
+function hex2(n){return hex(n,2);} 
+
+renderQuiz('quiz-s101',[
+  {q:'retf 指令从栈中弹出数据的顺序是？',opts:['先弹CS，再弹IP','先弹IP，再弹CS','同时弹出','只弹IP'],a:1,exp:'retf 先 pop IP，再 pop CS，因此栈中应是低地址处IP、高地址处CS（call far ptr 压栈顺序相反）。'},
+  {q:'ret 执行后 SP 如何变化？',opts:['SP=SP+4','SP=SP+2','SP=SP-2','不变'],a:1,exp:'ret 弹出一个字到 IP，所以 SP 增加 2。'}
+]);
+renderQuiz('quiz-s102',[
+  {q:'call far ptr 标号 会压栈哪些内容？',opts:['只压IP','只压CS','先压CS，再压IP','先压IP，再压CS'],a:2,exp:'段间调用先 push CS，再 push IP；返回时 retf 先 pop IP，再 pop CS。'},
+  {q:'call word ptr [bx] 与 call dword ptr [bx] 的主要区别是？',opts:['没有区别','前者段内转移只改IP，后者段间转移改IP和CS','前者改CS，后者改IP','前者用寄存器'],a:1,exp:'word ptr 取一个字到IP；dword ptr 取偏移和段地址分别到IP和CS。'}
+]);
+renderQuiz('quiz-s107',[
+  {q:'子程序通过什么指令返回调用点？',opts:['jmp','ret/retf','loop','int'],a:1,exp:'call 压入返回地址，ret/retf 弹出返回地址并转移。'},
+  {q:'检测点10.1中，retf 前栈里应先压什么后压什么？',opts:['先压偏移再压段地址','先压段地址再压偏移','随便','只压偏移'],a:1,exp:'retf 先弹IP后弹CS，所以先push CS，再push IP，栈顶才是IP。'}
+]);
+renderQuiz('quiz-s108',[
+  {q:'mul bl 执行后结果存放在哪里？',opts:['AL','AX','DX:AX','BL'],a:1,exp:'8位乘法：AL * r/m8，结果在 AX。'},
+  {q:'mul bx 执行后结果高16位存放在哪里？',opts:['AX','BX','DX','CX'],a:2,exp:'16位乘法：AX * r/m16，结果在 DX:AX，高16位在 DX。'}
+]);
+renderQuiz('quiz-s109',[
+  {q:'子程序使用主程序的寄存器时，正确的保护方式是？',opts:['不管，直接用','开头push保存，结尾pop恢复（逆序）','只push不pop','用mov保存到别的寄存器即可'],a:1,exp:'标准做法：进入子程序 push 需要保护的寄存器，ret 前按相反顺序 pop 恢复。'},
+  {q:'批量数据传递给子程序，最常见的方式是？',opts:['全部放寄存器','传首地址和长度（寄存器/内存）','每次调用传一个字节','只能用栈'],a:1,exp:'批量数据通常把首地址放 ds:si/bx 等，长度放 cx，再 call。'}
+]);
+renderQuiz('quiz-summary',[
+  {q:'call dword ptr ds:[0] 对应的返回指令通常是？',opts:['ret','retf','iret','ret 2'],a:1,exp:'dword ptr call 会 push CS 和 IP（段间），应配对 retf。'}
+]);
+
+(function(){
+  let step=0, mode='near';
+  const out=document.getElementById('callOut');
+  function draw(){
+    mode=document.getElementById('callMode').value;
+    if(mode==='near'){
+      const scenes=[
+        '初始：CS=0B00H, IP=0100H, SP=0010H, 栈为空\n主程序准备执行 call s（返回地址为 0103H）',
+        '执行 call s：push IP\n  SP: 0010H -> 000EH\n  栈[000EH]=0103H（返回地址）\n  IP -> s 的偏移',
+        '子程序执行 ... ret\n  pop IP <- 栈[000EH]=0103H\n  SP: 000EH -> 0010H\n  IP=0103H，回到 call 下一条'
+      ];
+      out.textContent=scenes[Math.min(step,2)];
+    } else {
+      const scenes=[
+        '初始：CS=0B00H, IP=0200H, SP=0010H\n准备执行 call far ptr 0C00:0005',
+        'call far ptr：先 push CS，再 push IP\n  push CS(0B00H): SP 0010H->000EH, [000EH]=0B00H\n  push IP(0205H): SP 000EH->000CH, [000CH]=0205H\n  CS:IP = 0C00:0005',
+        '子程序执行 ... retf\n  pop IP <- [000CH]=0205H, SP 000CH->000EH\n  pop CS <- [000EH]=0B00H, SP 000EH->0010H\n  CS:IP = 0B00:0205H，段间返回完成'
+      ];
+      out.textContent=scenes[Math.min(step,2)];
+    }
+  }
+  document.getElementById('callStep').onclick=function(){step=Math.min(step+1,2);draw();};
+  document.getElementById('callReset').onclick=function(){step=0;draw();};
+  document.getElementById('callMode').onchange=function(){step=0;draw();};
+  draw();
+})();
+
+document.getElementById('mulCalc').onclick=function(){
+  const size=parseInt(document.getElementById('mulSize').value,10);
+  const a=parseInt(document.getElementById('mulA').value,16);
+  const b=parseInt(document.getElementById('mulB').value,16);
+  if([a,b].some(Number.isNaN)){document.getElementById('mulOut').textContent='请输入十六进制数';return;}
+  if(size===8){
+    const aa=a&0xFF, bb=b&0xFF, r=aa*bb;
+    document.getElementById('mulOut').textContent=`8位乘法：AL=${hex(aa,2)} * ${hex(bb,2)}\n十进制：${aa} * ${bb} = ${r}\n结果：AX = ${hex(r,4)}  (AH=${hex((r>>8)&0xFF,2)}, AL=${hex(r&0xFF,2)})`;
+  } else {
+    const aa=a&0xFFFF, bb=b&0xFFFF, r=aa*bb;
+    const dx=(r>>>16)&0xFFFF, ax=r&0xFFFF;
+    document.getElementById('mulOut').textContent=`16位乘法：AX=${hex(aa,4)} * ${hex(bb,4)}\n十进制：${aa} * ${bb} = ${r}\n结果：DX:AX = ${hex(dx,4)}:${hex(ax,4)}`;
+  }
+};
+</script>
+</body>
+</html>

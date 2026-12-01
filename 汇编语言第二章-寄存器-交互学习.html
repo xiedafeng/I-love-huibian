@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第二章 寄存器 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+nav a:hover { color: var(--accent-green); background: rgba(74,222,128,0.06); }
+nav a.active { color: var(--accent-green); border-left-color: var(--accent-green); background: rgba(74,222,128,0.06); }
+.hero {
+  min-height: 62vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.hero h1 {
+  font-family: var(--mono);
+  font-size: 40px;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.hero h1 .hl { color: var(--accent-green); text-shadow: 0 0 14px rgba(74,222,128,.45); }
+.hero .cursor { color: var(--accent-green); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; }
+.hero p { color: var(--dim); max-width: 620px; margin-bottom: 28px; font-size: 15.5px; }
+.btn {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--accent-green);
+  background: rgba(74,222,128,0.08);
+  border: 1px solid rgba(74,222,128,0.4);
+  padding: 10px 26px;
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all .15s;
+}
+.btn:hover { background: rgba(74,222,128,0.18); box-shadow: 0 0 12px rgba(74,222,128,.25); }
+p.lead { color: var(--dim); font-size: 14.5px; }
+p { margin-bottom: 12px; font-size: 15px; }
+code, .r {
+  font-family: var(--mono);
+  color: var(--accent-amber);
+  background: rgba(251,191,36,0.08);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 13.5px;
+}
+.card b.key { color: var(--accent-green); }
+.card.red b.key { color: var(--accent-red); }
+.card.amber b.key { color: var(--accent-amber); }
+.sim-title::before { content: "◤ "; color: var(--accent-cyan); }
+.sim input[type=text] {
+  font-family: var(--mono);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--accent-green);
+  padding: 7px 10px;
+  border-radius: 5px;
+  font-size: 15px;
+  width: 110px;
+  outline: none;
+}
+.sim input[type=text]:focus { border-color: var(--accent-green); }
+.sim button.amber-b { color: var(--accent-amber); }
+.sim button.amber-b:hover { border-color: var(--accent-amber); }
+.hint { color: var(--dim); font-size: 12.5px; margin-top: 8px; }
+.err { color: var(--accent-red); font-size: 12.5px; margin-top: 8px; display: none; }
+.regbox-wrap { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; margin-top: 16px; }
+.regbox {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px 18px;
+  font-family: var(--mono);
+}
+.regbox .rb-label { color: var(--dim); font-size: 12px; margin-bottom: 8px; }
+.bits { display: flex; gap: 14px; }
+.bitgroup { display: flex; gap: 3px; padding: 6px; border-radius: 5px; }
+.bitgroup.ah-g { background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.25); }
+.bitgroup.al-g { background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.25); }
+.bit {
+  width: 24px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  background: #151d27;
+  border-radius: 4px;
+  color: var(--dim);
+  font-size: 15px;
+  transition: all .2s;
+}
+.bit.on { color: var(--accent-green); background: rgba(74,222,128,0.14); }
+.bit.flash { box-shadow: 0 0 8px rgba(251,191,36,.8); background: rgba(251,191,36,.3); color: #fff; }
+.regval { color: var(--accent-green); font-size: 22px; }
+.subreg { color: var(--dim); font-size: 13px; margin-top: 6px; }
+.subreg .v { color: var(--accent-amber); }
+.slider-row { display: flex; align-items: center; gap: 14px; margin: 12px 0; flex-wrap: wrap; }
+.slider-row label { font-family: var(--mono); color: var(--dim); font-size: 13px; min-width: 88px; }
+.slider-row .sv { font-family: var(--mono); color: var(--accent-amber); min-width: 84px; font-size: 14px; }
+input[type=range] { -webkit-appearance: none; width: 300px; height: 6px; background: var(--line); border-radius: 3px; outline: none; }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  background: var(--accent-green);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(74,222,128,.6);
+}
+.formula {
+  font-family: var(--mono);
+  background: var(--bg);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  padding: 14px 18px;
+  margin: 14px 0;
+  font-size: 15px;
+  color: var(--dim);
+  line-height: 2;
+}
+.formula .r1 { color: var(--accent-amber); }
+.formula .r2 { color: var(--accent-cyan); }
+.formula .r3 { color: var(--accent-green); font-size: 18px; }
+.membar-wrap { margin: 18px 0; }
+.membar-labels { display: flex; justify-content: space-between; font-family: var(--mono); color: var(--dim); font-size: 11px; margin-bottom: 4px; }
+.membar {
+  position: relative;
+  height: 46px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  font-family: var(--mono);
+}
+.segwin {
+  position: absolute; top: 0; bottom: 0;
+  border-left: 1px solid;
+  border-right: 1px solid;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  transition: left .2s, width .2s;
+}
+.segwin.cur { background: rgba(74,222,128,0.14); border-color: var(--accent-green); color: var(--accent-green); }
+.segwin.prev { background: rgba(56,189,248,0.07); border-color: rgba(56,189,248,.4); color: var(--accent-cyan); }
+.segwin.next { background: rgba(251,191,36,0.07); border-color: rgba(251,191,36,.4); color: var(--accent-amber); }
+.memgrid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 14px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  margin: 14px 0;
+}
+.memgrid .addr { color: var(--dim); }
+.memgrid .bytecell { display: inline-block; padding: 2px 7px; margin-right: 4px; border-radius: 4px; color: var(--text); transition: all .25s; }
+.memgrid .bytecell.fetched { background: rgba(74,222,128,0.2); color: var(--accent-green); }
+.memgrid .bytecell.pointed { background: rgba(251,191,36,0.22); color: var(--accent-amber); box-shadow: 0 0 6px rgba(251,191,36,.4); }
+.csip-row {
+  display: flex; gap: 20px; align-items: center;
+  font-family: var(--mono);
+  margin: 12px 0; flex-wrap: wrap;
+}
+.csip-chip {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 16px;
+  color: var(--accent-cyan);
+  font-size: 16px;
+}
+.csip-chip .lab { color: var(--dim); font-size: 11.5px; margin-right: 8px; }
+.stepnote { color: var(--accent-green); font-size: 13.5px; min-height: 24px; margin-top: 10px; font-family: var(--mono); }
+.term {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  padding: 14px;
+  height: 300px;
+  overflow-y: auto;
+  margin: 12px 0;
+}
+.term .t-line { white-space: pre-wrap; margin: 1px 0; }
+.term .t-cmd { color: var(--text); }
+.term .t-ok { color: var(--accent-green); }
+.term .t-dim { color: var(--dim); }
+.term .t-err { color: var(--accent-red); }
+.term .t-hl { color: var(--accent-amber); }
+.term-input-row { display: flex; gap: 8px; align-items: center; }
+.term-input-row .prompt { color: var(--accent-green); font-family: var(--mono); }
+.term-input-row input {
+  flex: 1;
+  font-family: var(--mono);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  color: var(--accent-green);
+  font-size: 14px;
+  padding: 6px 4px;
+  outline: none;
+}
+.quiz .q-title { color: var(--accent-cyan); font-family: var(--mono); font-size: 13px; margin-bottom: 12px; letter-spacing: 1px; }
+.quiz .q-item { margin-bottom: 16px; }
+.quiz .q-text { font-size: 14.5px; margin-bottom: 8px; }
+.quiz .opt {
+  display: block;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 7px 12px;
+  margin: 5px 0;
+  cursor: pointer;
+  transition: all .15s;
+  width: 100%;
+  text-align: left;
+}
+.quiz .opt:hover { border-color: var(--accent-cyan); }
+.quiz .opt.correct { border-color: var(--accent-green); color: var(--accent-green); background: rgba(74,222,128,0.08); }
+.quiz .opt.wrong { border-color: var(--accent-red); color: var(--accent-red); background: rgba(248,113,113,0.08); }
+.quiz .opt:disabled { cursor: default; }
+.quiz .explain { display: none; color: var(--dim); font-size: 13px; border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 8px; }
+.quiz .explain.show { display: block; }
+.quiz .verdict { font-family: var(--mono); font-size: 13px; margin-top: 6px; }
+.cpu-svg { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 16px 0; width: 100%; }
+.summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+.summary-grid .card { margin: 0; }
+@media (max-width: 900px) {
+  nav { position: static; width: 100%; height: auto; }
+.summary-grid { grid-template-columns: 1fr; }
+</style>
+</head>
+<body data-next="汇编语言第三章-寄存器内存访问-交互学习.html">
+
+<nav id="sidenav">
+  <div class="logo">&gt; ASM_CH2</div>
+  <div class="logo-sub">王爽《汇编语言》· 第二章</div>
+  <a href="#intro" data-anchor>0. CPU 概述</a>
+  <a href="#regs" data-anchor>1. 通用寄存器</a>
+  <a href="#word" data-anchor>2. 字的存储 · 模拟器</a>
+  <a href="#addr" data-anchor>3. 物理地址 · 演示器</a>
+  <a href="#csip" data-anchor>4. CS 与 IP · 取指动画</a>
+  <a href="#debug" data-anchor>5. Debug 工具</a>
+  <a href="#summary" data-anchor>★ 本章小结</a>
+</nav>
+
+<main>
+
+<div class="hero" id="top">
+  <h1><span class="hl">寄存器</span>：CPU 的工作原理<span class="cursor">_</span></h1>
+  <p>第二章交互学习页 —— 通过亲手操作三个模拟器，看懂寄存器、物理地址 = 段地址×16 + 偏移地址、以及 CS:IP 是如何一步一步取出指令的。</p>
+  <a class="btn" href="#intro">&gt; 开始学习</a>
+</div>
+
+<section id="intro">
+  <h2 class="sec"><span class="num">0</span>CPU 概述</h2>
+  <p class="lead">一台计算机要工作，最核心的部件是 CPU。本章讨论的对象是经典的 16 位 CPU —— <span class="r">8086</span>。要让它干活，先要搞清楚三件事：<b style="color:var(--accent-green)">数据放在哪</b>、<b style="color:var(--accent-green)">地址怎么算</b>、<b style="color:var(--accent-green)">指令怎么取</b>。</p>
+
+  <h3>8086 CPU 的内部结构</h3>
+  <p>8086 由两大部件组成：<b>总线接口部件（BIU）</b>负责与内存打交道（取指令、读写数据），<b>执行部件（EU）</b>负责真正执行指令。它们分工合作，BIU 提前把指令"排队"，EU 拿到就执行。</p>
+
+  <svg class="cpu-svg" viewBox="0 0 820 300" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, monospace">
+    <!-- 内存总线 -->
+    <rect x="10" y="100" width="110" height="90" rx="8" fill="#0e141c" stroke="#1f2a36"/>
+    <text x="65" y="140" fill="#6b7d8c" font-size="14" text-anchor="middle">内存 / 外设</text>
+    <text x="65" y="162" fill="#6b7d8c" font-size="11" text-anchor="middle">（1MB 地址空间）</text>
+    <!-- 总线 -->
+    <line x1="120" y1="145" x2="180" y2="145" stroke="#38bdf8" stroke-width="6"/>
+    <text x="150" y="128" fill="#38bdf8" font-size="12" text-anchor="middle">数据/地址总线</text>
+    <!-- BIU -->
+    <rect x="180" y="40" width="300" height="220" rx="10" fill="#111820" stroke="#38bdf8"/>
+    <text x="330" y="66" fill="#38bdf8" font-size="15" text-anchor="middle">总线接口部件 BIU</text>
+    <rect x="200" y="82" width="125" height="34" rx="5" fill="#0b0f14" stroke="#1f2a36"/>
+    <text x="262" y="104" fill="#fbbf24" font-size="13" text-anchor="middle">段寄存器 × 4</text>
+    <rect x="337" y="82" width="125" height="34" rx="5" fill="#0b0f14" stroke="#1f2a36"/>
+    <text x="399" y="104" fill="#fbbf24" font-size="13" text-anchor="middle">指令指针 IP</text>
+    <rect x="200" y="126" width="262" height="34" rx="5" fill="#0b0f14" stroke="#1f2a36"/>
+    <text x="331" y="148" fill="#fbbf24" font-size="13" text-anchor="middle">指令队列（预取指令）</text>
+    <rect x="200" y="170" width="262" height="34" rx="5" fill="#0b0f14" stroke="#1f2a36"/>
+    <text x="331" y="192" fill="#4ade80" font-size="13" text-anchor="middle">地址加法器 ∑ ：段地址×16+偏移</text>
+    <rect x="200" y="214" width="262" height="30" rx="5" fill="#0b0f14" stroke="#1f2a36"/>
+    <text x="331" y="234" fill="#6b7d8c" font-size="12" text-anchor="middle">总线控制逻辑</text>
+    <!-- EU -->
+    <rect x="520" y="40" width="280" height="220" rx="10" fill="#111820" stroke="#4ade80"/>
+    <text x="660" y="66" fill="#4ade80" font-size="15" text-anchor="middle">执行部件 EU</text>
+    <rect x="540" y="82" width="115" height="34" rx="5" fill="#0b0f14" stroke="#1f2a36"/>
+    <text x="597" y="104" fill="#fbbf24" font-size="13" text-anchor="middle">AX BX CX DX</text>
+    <rect x="665" y="82" width="115" height="34" rx="5" fill="#0b0f14" stroke="#1f2a36"/>
+    <text x="722" y="104" fill="#fbbf24" font-size="13" text-anchor="middle">SP BP SI DI</text>
+    <rect x="540" y="126" width="240" height="34" rx="5" fill="#0b0f14" stroke="#1f2a36"/>
+    <text x="660" y="148" fill="#4ade80" font-size="13" text-anchor="middle">算术逻辑单元 ALU</text>
+    <rect x="540" y="170" width="240" height="34" rx="5" fill="#0b0f14" stroke="#1f2a36"/>
+    <text x="660" y="192" fill="#fbbf24" font-size="13" text-anchor="middle">标志寄存器 PSW</text>
+    <rect x="540" y="214" width="240" height="30" rx="5" fill="#0b0f14" stroke="#1f2a36"/>
+    <text x="660" y="234" fill="#6b7d8c" font-size="12" text-anchor="middle">控制单元（译码、发命令）</text>
+    <!-- 连接 -->
+    <line x1="480" y1="145" x2="520" y2="145" stroke="#1f2a36" stroke-width="3"/>
+    <text x="500" y="132" fill="#6b7d8c" font-size="11" text-anchor="middle">内部总线</text>
+  </svg>
+
+  <div class="card">
+    <b class="key">关键概念：</b>8086 内部共有 <b class="key">14 个寄存器</b>，都是 16 位的。它们分为四组：通用寄存器（AX、BX、CX、DX）、指针与变址寄存器（SP、BP、SI、DI）、段寄存器（CS、DS、ES、SS）、以及 <span class="r">IP</span> 和 <span class="r">PSW</span>（标志寄存器）。本章重点是前两件大事：数据放哪（通用寄存器），地址怎么算（段寄存器 + IP）。
+  </div>
+
+  <div class="card amber">
+    <b class="key">为什么叫 16 位 CPU？</b>因为它一次能处理、传输、暂存 16 位（2 个字节）的信息。机器字长 16 位，所以它的寄存器也大多是 16 位的。
+  </div>
+
+  <div class="quiz" id="quizIntro"></div>
+</section>
+
+<section id="regs">
+  <h2 class="sec"><span class="num">1</span>通用寄存器</h2>
+  <p class="lead">存放数据的主力。AX、BX、CX、DX 这四个 16 位寄存器，是编写汇编程序时最常打交道的对象。</p>
+
+  <h3>2→1 拆分：每个 16 位寄存器都是两个 8 位寄存器</h3>
+  <p>这是初学者最容易晕、也最重要的一点：AX 可以拆成两个独立的 8 位寄存器 —— <span class="r">AH</span>（高 8 位）和 <span class="r">AL</span>（低 8 位）。同理 BX→BH/BL，CX→CH/CL，DX→DH/DL。</p>
+
+  <div class="card">
+    <b class="key">类比：</b>把 AX 想成"第 0~15 位"，AH 是其中"第 8~15 位"，AL 是"第 0~7 位"。往 AL 写一个数，AX 的高半段 AH <b class="key">不受影响</b>；往 AX 写一个 16 位数，AH 和 AL 会<b class="key">同时被改写</b>。
+  </div>
+
+  <h3>四个寄存器的常见分工</h3>
+  <div class="summary-grid">
+    <div class="card"><b class="key">AX</b> —— 累加器：算术运算的主角，乘除法的隐含操作数。</div>
+    <div class="card"><b class="key">BX</b> —— 基址寄存器：唯一能默认用于内存寻址（<code>[bx]</code>）的通用寄存器。</div>
+    <div class="card"><b class="key">CX</b> —— 计数器：<code>loop</code> 指令自动用 CX 计数，循环次数就存在它里面。</div>
+    <div class="card"><b class="key">DX</b> —— 数据寄存器：配合 AX 存放大数（如 32 位乘法结果的高 16 位）。</div>
+  </div>
+
+  <div class="quiz" id="quizRegs"></div>
+</section>
+
+<section id="word">
+  <h2 class="sec"><span class="num">2</span>字在寄存器中的存储</h2>
+  <p class="lead">8086 是 16 位机，一个"字（Word）"占 16 位，即 2 个字节。一个字存入寄存器时，<b style="color:var(--accent-amber)">高 8 位进 AH，低 8 位进 AL</b>（以 AX 为例）。</p>
+
+  <div class="card">
+    <b class="key">例：</b>把 <code>8A3BH</code> 送入 AX，则 AH = <code>8AH</code>、AL = <code>3BH</code>。写成二进制是 <code>1000 1010 0011 1011</code>，前 8 位属于 AH，后 8 位属于 AL。注意：二进制习惯<b class="key">每 4 位一组</b>书写，一组对应 1 位十六进制数。
+  </div>
+  <div class="card red">
+    <b class="key">易错点：</b>往 8 位寄存器（如 AL）送 <code>0A5H</code>，只改 AL，AH 原封不动。但"8 位寄存器装不下 16 位数"——<code>MOV AL, 1234H</code> 是非法指令，编译器会报错。
+  </div>
+
+  <div class="sim" id="regSim">
+    <div class="sim-title">模拟器一 · AX 寄存器观察台 —— 输入十六进制值，或点击指令按钮，看位如何变化</div>
+    <div class="slider-row" style="margin-top:2px">
+      <label>输入 AX：</label>
+      <input type="text" id="regInput" maxlength="4" spellcheck="false" placeholder="如 8A3B">
+      <button id="regSet">写入</button>
+      <button class="amber-b" data-mov="MOV AX,1234H">MOV AX,1234H</button>
+      <button class="amber-b" data-mov="MOV AL,0A5H">MOV AL,0A5H</button>
+      <button class="amber-b" data-mov="MOV AH,7FH">MOV AH,7FH</button>
+      <button data-regzero="1">置 0</button>
+      <button data-regff="1">置 FF</button>
+      <button data-reginc="1">+1</button>
+    </div>
+    <div class="err" id="regErr"></div>
+    <div class="regbox-wrap">
+      <div class="regbox">
+        <div class="rb-label">AX —— 16 位总览（左 8 位 = AH · 右 8 位 = AL）</div>
+        <div class="bits">
+          <div class="bitgroup ah-g" id="bitsAH"></div>
+          <div class="bitgroup al-g" id="bitsAL"></div>
+        </div>
+      </div>
+      <div class="regbox">
+        <div class="rb-label">数值</div>
+        <div class="regval" id="regVal">AX = 0000H</div>
+        <div class="subreg">AH = <span class="v" id="ahVal">00H</span>（高 8 位）&nbsp;&nbsp;AL = <span class="v" id="alVal">00H</span>（低 8 位）</div>
+        <div class="subreg">二进制：<span class="v" id="binVal">0000 0000 0000 0000</span></div>
+        <div class="subreg">十进制：<span class="v" id="decVal">0</span></div>
+      </div>
+    </div>
+    <div class="stepnote" id="regNote"></div>
+    <div class="hint">提示：蓝色区域是 AH，黄色区域是 AL。点击 MOV 指令按钮后，被写入的位会闪烁高亮——注意 MOV AL,0A5H 只动黄色那半边。</div>
+  </div>
+
+
+  <div class="quiz" id="quizWord"></div>
+</section>
+
+<section id="addr">
+  <h2 class="sec"><span class="num">3</span>物理地址</h2>
+  <p class="lead">CPU 访问内存要给出"物理地址"。8086 地址总线 20 位，能表示 2²⁰ = 1MB 个地址；但它的寄存器只有 16 位，最大只能表示 2¹⁶ = 64K。16 位的寄存器怎么表达 20 位的地址？答案就是本节的核心公式。</p>
+
+  <div class="card">
+    <b class="key">核心公式：</b><code>物理地址 = 段地址 × 16 + 偏移地址</code>。"×16"在二进制里就是<b class="key">末尾添 4 个 0（左移 4 位）</b>，所以 16 位段地址升格成了 20 位，再与偏移地址相加。
+  </div>
+
+  <div class="card amber">
+    <b class="key">类比：</b>段地址像"教室号"，偏移地址像"教室里的座位号"。教室号 × 16 表示每间教室有 16 个"基础名额"，座位号在名额内继续编号。注意段地址每 +1，起始物理地址就跳 16 个位置 —— 段与段之间是<b class="key">重叠的</b>！
+  </div>
+
+  <div class="card">
+    <b class="key">段的规则：</b>段起始地址必须是 16 的倍数（末 4 位为 0）；一个段最大 64KB（因为偏移地址只有 16 位，从 0000H 到 FFFFH）。
+  </div>
+  <div class="card red">
+    <b class="key">易错点：</b>同一个物理地址有多种"段地址：偏移地址"的写法。如物理地址 <code>13300H</code>，可以是 <code>1230:1000</code>，也可以是 <code>1300:0300</code>、<code>1000:3300</code>……物理地址是唯一的，分段方式不唯一。
+  </div>
+
+  <div class="sim" id="addrSim">
+    <div class="sim-title">模拟器二 · 物理地址 = 段地址×16 + 偏移地址 —— 拖动滑块，看公式实时算、段窗口实时挪</div>
+    <div class="slider-row">
+      <label>段地址：</label>
+      <input type="range" id="segSlider" min="0" max="65535" value="4656">
+      <span class="sv" id="segShow">1230H (4656)</span>
+    </div>
+    <div class="slider-row">
+      <label>偏移地址：</label>
+      <input type="range" id="offSlider" min="0" max="65535" value="4096">
+      <span class="sv" id="offShow">1000H (4096)</span>
+    </div>
+    <div class="formula">
+      <span class="r1">段地址 1230H</span> × 16 = <span class="r2">12300H</span>（二进制左移 4 位，末尾添 0）<br>
+      <span class="r2">12300H</span> + <span class="r1">偏移地址 1000H</span> = <span class="r3" id="phyShow">物理地址 13300H</span><br>
+      十进制：4656 × 16 + 4096 = <span id="phyDec">78592</span>
+    </div>
+    <div class="membar-wrap">
+      <div class="membar-labels"><span>00000H</span><span>1MB 地址空间（00000H ~ FFFFFH，非等比例示意）</span><span>FFFFFH</span></div>
+      <div class="membar" id="membar"></div>
+    </div>
+    <div class="hint">绿色 = 当前段（64KB 窗口，起点 = 段地址×16）。蓝色 = 前一个段，黄色 = 后一个段：注意相邻段的起点只差 16 个地址——<b style="color:var(--accent-amber)">段与段是重叠的</b>。</div>
+
+    <h3 style="margin-top:22px">挑战：一个物理地址，多条路</h3>
+    <p class="lead">物理地址是唯一的，但"段地址:偏移地址"的写法不唯一。试试找到一条路：</p>
+    <div class="formula" id="chTarget">目标物理地址：？</div>
+    <div class="slider-row">
+      <label>段地址：</label>
+      <input type="text" id="chSeg" maxlength="4" placeholder="如 1300">
+      <label style="min-width:auto">偏移地址：</label>
+      <input type="text" id="chOff" maxlength="4" placeholder="如 0300">
+      <button id="chGo">到达！</button>
+      <button id="chNew">换一个</button>
+    </div>
+    <div class="stepnote" id="chNote"></div>
+  </div>
+
+
+  <div class="quiz" id="quizAddr"></div>
+</section>
+
+<section id="csip">
+  <h2 class="sec"><span class="num">4</span>段寄存器与 CS:IP</h2>
+  <p class="lead">CS 和 IP 是 8086 取指令的核心：<b style="color:var(--accent-cyan)">CS 是代码段寄存器，IP 是指令指针寄存器</b>。任意时刻，CPU 都把 <span class="r">CS:IP</span> 指向的内容当作指令来执行。</p>
+
+  <div class="card">
+    <b class="key">取指三步循环：</b>① 从 <code>CS×16 + IP</code> 处读出指令；② IP 自动加上这条指令的<b class="key">长度</b>（字节数），指向下一条指令；③ 执行刚读出的指令。然后回到 ①，周而复始。
+  </div>
+
+  <div class="card amber">
+    <b class="key">8086 上电时：</b>CS = <code>FFFFH</code>，IP = <code>0000H</code>，所以 CPU 从物理地址 <code>FFFF0H</code> 开始执行第一条指令——这是硬件设计者规定好的"开机入口"。
+  </div>
+
+  <div class="card red">
+    <b class="key">易错点：</b>能用指令修改 IP 和 CS 的，不是 <code>MOV CS, IP</code>（8086 不允许对 CS 直接 MOV），而是<b class="key">转移指令</b>（如 <code>jmp</code>）。执行转移指令时，CS 和 IP 同时被改写，程序"跳"到别处继续执行。
+  </div>
+
+  <div class="sim" id="fetchSim">
+    <div class="sim-title">模拟器三 · CS:IP 取指流程 —— 按"单步"看 CPU 怎么一步步读指令</div>
+    <div class="csip-row">
+      <div class="csip-chip"><span class="lab">CS</span><span id="csShow">1000H</span></div>
+      <div class="csip-chip"><span class="lab">IP</span><span id="ipShow">0000H</span></div>
+      <div class="csip-chip" style="color:var(--accent-amber)"><span class="lab">CS:IP → 物理地址</span><span id="phyFetch">10000H</span></div>
+      <button id="fetchStepBtn" style="margin-left:auto">▶ 单步</button>
+      <button id="fetchPlayBtn" class="amber-b">⏩ 自动播放</button>
+      <button id="fetchReset">↺ 重置</button>
+    </div>
+    <div class="memgrid" id="memgrid"></div>
+    <div class="stepnote" id="fetchNote">点"单步"开始：① CS:IP 高亮指向当前指令 → ② 指令字节读入指令缓冲区 → ③ IP 加上指令长度，指向下一条。</div>
+  </div>
+
+
+  <div class="quiz" id="quizCsip"></div>
+</section>
+
+<section id="debug">
+  <h2 class="sec"><span class="num">5</span>Debug 工具</h2>
+  <p class="lead">Debug 是 DOS 自带的调试程序，是验证本章知识最直观的工具。掌握它的常用命令，你就能"亲眼看到"寄存器和内存的内容。</p>
+
+  <div class="summary-grid">
+    <div class="card"><b class="key">R</b> —— 查看、修改寄存器内容（如 <code>R AX</code> 回车后可改 AX）。</div>
+    <div class="card"><b class="key">D</b> —— 查看内存内容，按"段地址:偏移地址"显示十六进制 dump。</div>
+    <div class="card"><b class="key">E</b> —— 改写内存内容（如 <code>E 1000:0000</code> 逐字节修改）。</div>
+    <div class="card"><b class="key">U</b> —— 把内存中的机器码反汇编成汇编指令。</div>
+    <div class="card"><b class="key">T</b> —— 单步执行一条指令，执行后自动显示寄存器变化。</div>
+    <div class="card"><b class="key">A</b> —— 以汇编格式直接在内存中写入指令；<b class="key">Q</b> 退出 Debug。</div>
+  </div>
+
+  <h3>动手试试：模拟 Debug 命令行</h3>
+  <p class="lead">在下面的模拟终端里输入命令（试试 <span class="r">R</span>、<span class="r">D</span>、<span class="r">Q</span>，或者先输入别的看看报错）：</p>
+
+  <div class="sim" id="dbgSim">
+    <div class="sim-title">模拟终端 · Debug 命令行 —— 试试 R、D、Q，或随便输入点什么</div>
+    <div class="term" id="termOut"></div>
+    <div class="term-input-row">
+      <span class="prompt">-</span>
+      <input type="text" id="termIn" spellcheck="false" autocomplete="off" placeholder="输入命令，回车执行…">
+    </div>
+    <div class="hint">R：查看寄存器（再试 R AX 修改它）· D：查看内存 · E/U/T/A/P 也认识 · Q：退出</div>
+  </div>
+
+
+  <div class="quiz" id="quizDebug"></div>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">★</span>本章小结</h2>
+  <div class="summary-grid">
+    <div class="card"><b class="key">CPU 结构：</b>8086 是 16 位 CPU，有 14 个寄存器；BIU 取指令，EU 执行指令。</div>
+    <div class="card"><b class="key">通用寄存器：</b>AX/BX/CX/DX，各自可拆成 H/L 两个 8 位寄存器；CX 配合 loop 计数，BX 可做内存寻址。</div>
+    <div class="card"><b class="key">字与字节：</b>1 字 = 2 字节 = 16 位；<code>MOV AX,8A3BH</code> 则 AH=8AH、AL=3BH。</div>
+    <div class="card"><b class="key">地址公式：</b><code>物理地址 = 段地址 × 16 + 偏移地址</code>；段起始地址必须是 16 的倍数，段最大 64KB，段与段重叠。</div>
+    <div class="card"><b class="key">CS 与 IP：</b>CS:IP 指向当前指令；取指后 IP 自动加上指令长度；上电时 CS=FFFFH、IP=0000H。</div>
+    <div class="card"><b class="key">Debug：</b>R 查寄存器、D 看内存、E 改内存、U 反汇编、T 单步、A 写指令、Q 退出。</div>
+  </div>
+</section>
+
+<footer>
+  <p>本页面为自学交互笔记 · 内容依据王爽《汇编语言》第二章 · 单文件离线可用</p>
+  <p style="margin-top:8px"><a href="汇编语言第一章-基础知识-交互学习.html">← 第一章</a> · <a href="汇编语言第三章-寄存器内存访问-交互学习.html">第三章 →</a></p>
+</footer>
+
+</main>
+
+<script src="common.js"></script>
+<script>
+/* ==== 测验框架 ==== */
+/* ==== 寄存器模拟器 ==== */
+var regAx = 0;
+function renderReg() {
+  var ah = (regAx >> 8) & 0xFF, al = regAx & 0xFF;
+  document.getElementById('regVal').textContent = 'AX = ' + hex4(regAx) + 'H';
+  document.getElementById('ahVal').textContent = hex2(ah) + 'H';
+  document.getElementById('alVal').textContent = hex2(al) + 'H';
+  document.getElementById('binVal').textContent = bin16(regAx);
+  document.getElementById('decVal').textContent = regAx;
+  var bitsAH = document.getElementById('bitsAH'), bitsAL = document.getElementById('bitsAL');
+  bitsAH.innerHTML = ''; bitsAL.innerHTML = '';
+  for (var i = 15; i >= 8; i--) {
+    var d = document.createElement('div');
+    d.className = 'bit' + (bitOf(regAx, i) ? ' on' : '');
+    d.textContent = bitOf(regAx, i) ? 1 : 0;
+    bitsAH.appendChild(d);
+  }
+  for (var i = 7; i >= 0; i--) {
+    var d = document.createElement('div');
+    d.className = 'bit' + (bitOf(regAx, i) ? ' on' : '');
+    d.textContent = bitOf(regAx, i) ? 1 : 0;
+    bitsAL.appendChild(d);
+  }
+}
+function bitOf(v, i) { return (v >> i) & 1; }
+function hex2(n) { return ('0' + n.toString(16).toUpperCase()).slice(-2); }
+function hex4(n) { return ('000' + n.toString(16).toUpperCase()).slice(-4); }
+function bin16(v) {
+  var s = '';
+  for (var i = 15; i >= 0; i--) s += bitOf(v, i);
+  return s.slice(0, 4) + ' ' + s.slice(4, 8) + ' ' + s.slice(8, 12) + ' ' + s.slice(12);
+}
+function regSetVal(v, flashGroup) {
+  regAx = v & 0xFFFF;
+  renderReg();
+  if (flashGroup) {
+    var groups = flashGroup === 'BOTH' ? [document.getElementById('bitsAH'), document.getElementById('bitsAL')]
+               : flashGroup === 'AH' ? [document.getElementById('bitsAH')]
+               : flashGroup === 'AL' ? [document.getElementById('bitsAL')] : [];
+    groups.forEach(function (group) {
+      var cells = group.querySelectorAll('.bit');
+      cells.forEach(function (c) { c.classList.add('flash'); });
+      setTimeout(function () { cells.forEach(function (c) { c.classList.remove('flash'); }); }, 450);
+    });
+  }
+}
+function regErr(msg) {
+  var e = document.getElementById('regErr');
+  e.textContent = msg; e.style.display = msg ? 'block' : 'none';
+}
+document.getElementById('regSet').addEventListener('click', function () {
+  var s = document.getElementById('regInput').value.trim();
+  if (!/^[0-9A-Fa-f]{1,4}$/.test(s)) {
+    regErr('✗ 输入非法：AX 是 16 位寄存器，请输入 1~4 位十六进制数（0-9、A-F），如 8A3B');
+    return;
+  }
+  regErr('');
+  regSetVal(parseInt(s, 16), null);
+});
+document.getElementById('regInput').addEventListener('keydown', function (ev) {
+  if (ev.key === 'Enter') document.getElementById('regSet').click();
+});
+document.querySelectorAll('#regSim [data-regzero]').forEach(function (b) {
+  b.addEventListener('click', function () { regErr(''); regSetVal(0, 'BOTH'); });
+});
+document.querySelectorAll('#regSim [data-regff]').forEach(function (b) {
+  b.addEventListener('click', function () { regErr(''); regSetVal(0xFF, 'AL'); });
+});
+document.querySelectorAll('#regSim [data-reginc]').forEach(function (b) {
+  b.addEventListener('click', function () { regErr(''); regSetVal((regAx + 1) & 0xFFFF, null); });
+});
+/* MOV 指令小实验 */
+var MOVOPS = {
+  'MOV AX,1234H': { flash: 'BOTH', note: '整 16 位写入：AH=12H，AL=34H，两个字节的位同时变化。' },
+  'MOV AL,0A5H':  { flash: 'AL', note: '只写入低 8 位：AL=0A5H，AH 保持原值——黄色区域变了，蓝色没动。' },
+  'MOV AH,7FH':   { flash: 'AH', note: '只写入高 8 位：AH=7FH，AL 保持原值——蓝色区域变了，黄色没动。' }
+};
+document.querySelectorAll('#regSim [data-mov]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var name = b.getAttribute('data-mov');
+    var spec = MOVOPS[name];
+    var v = regAx;
+    if (name === 'MOV AX,1234H') v = 0x1234;
+    if (name === 'MOV AL,0A5H') v = (regAx & 0xFF00) | 0xA5;
+    if (name === 'MOV AH,7FH')  v = 0x7F00 | (regAx & 0x00FF);
+    regErr('');
+    regSetVal(v, spec.flash);
+    var h = document.getElementById('regNote');
+    if (h) h.textContent = '→ ' + name + ' ：' + spec.note;
+  });
+});
+
+
+/* ==== 物理地址演示器 ==== */
+function hex5(n) { return ('0000' + n.toString(16).toUpperCase()).slice(-5); }
+function renderAddr() {
+  var seg = +document.getElementById('segSlider').value;
+  var off = +document.getElementById('offSlider').value;
+  var segBase = seg * 16;
+  var phy = segBase + off;
+  document.getElementById('segShow').textContent = hex4(seg) + 'H (' + seg + ')';
+  document.getElementById('offShow').textContent = hex4(off) + 'H (' + off + ')';
+  document.getElementById('phyShow').textContent = '物理地址 ' + hex5(phy) + 'H';
+  document.getElementById('phyDec').textContent = phy;
+  /* 内存条：1MB → 0~100% */
+  var bar = document.getElementById('membar');
+  bar.innerHTML = '';
+  var pct = function (a) { return (a / 1048576) * 100; };
+  [[seg - 1, 'prev', '前一段'], [seg, 'cur', '当前段'], [seg + 1, 'next', '后一段']].forEach(function (t) {
+    var s = t[0];
+    if (s < 0 || s > 0xFFFF) return;
+    var w = document.createElement('div');
+    w.className = 'segwin ' + t[1];
+    w.style.left = pct(s * 16) + '%';
+    w.style.width = pct(65536) + '%';
+    w.textContent = t[2] + ' ' + hex5(s * 16) + 'H';
+    bar.appendChild(w);
+  });
+}
+document.getElementById('segSlider').addEventListener('input', renderAddr);
+document.getElementById('offSlider').addEventListener('input', renderAddr);
+
+/* 挑战 */
+var chPhy = 0;
+function chNewAddr() {
+  chPhy = Math.floor(Math.random() * 0xFFFFF) + 1;
+  document.getElementById('chTarget').innerHTML = '目标物理地址：<span class="r3">' + hex5(chPhy) + 'H</span>（' + chPhy + '）—— 请给出一组 段地址:偏移地址 令 物理地址 = 它';
+  document.getElementById('chNote').textContent = '';
+  document.getElementById('chSeg').value = '';
+  document.getElementById('chOff').value = '';
+}
+document.getElementById('chNew').addEventListener('click', chNewAddr);
+document.getElementById('chGo').addEventListener('click', function () {
+  var ss = document.getElementById('chSeg').value.trim();
+  var os = document.getElementById('chOff').value.trim();
+  var note = document.getElementById('chNote');
+  if (!/^[0-9A-Fa-f]{1,4}$/.test(ss) || !/^[0-9A-Fa-f]{1,4}$/.test(os)) {
+    note.style.color = 'var(--accent-red)';
+    note.textContent = '✗ 请输入 1~4 位十六进制数（段地址与偏移地址各一个）';
+    return;
+  }
+  var seg = parseInt(ss, 16), off = parseInt(os, 16);
+  var got = seg * 16 + off;
+  if (got === chPhy) {
+    note.style.color = 'var(--accent-green)';
+    note.textContent = '✓ 到达！' + hex4(seg) + ':' + hex4(off) + ' → ' + hex4(seg) + '0H + ' + hex4(off) + 'H = ' + hex5(chPhy) + 'H。其实还有别的路：比如 段地址 ' + hex4(Math.min(seg + 0x100, 0xFFFF)) + ' 也行——偏移相应减小 1000H 即可。';
+  } else {
+    note.style.color = 'var(--accent-red)';
+    note.textContent = '✗ ' + hex4(seg) + 'H × 16 + ' + hex4(off) + 'H = ' + hex5(got) + 'H ≠ 目标 ' + hex5(chPhy) + 'H，再试试。提示：段地址决定"起点"（×16 后末 4 位必为 0），差值用偏移补。';
+  }
+});
+
+/* ==== CS:IP 取指动画 ==== */
+var FETCH_CS = 0x1000;
+/* 示意程序：真实机器码，长度 1~3 字节不等 */
+var FETCH_PROG = [
+  { bytes: [0xB8, 0x34, 0x12], asm: 'MOV AX,1234H' },
+  { bytes: [0xBB, 0x40, 0x00], asm: 'MOV BX,0040H' },
+  { bytes: [0x01, 0xC8],       asm: 'ADD AX,CX' },
+  { bytes: [0x41],             asm: 'INC CX' },
+  { bytes: [0x88, 0xC1],       asm: 'MOV CL,AL' },
+  { bytes: [0xFE, 0xC9],       asm: 'DEC CL' },
+  { bytes: [0xE2, 0xF8],       asm: 'LOOP $-6' },
+  { bytes: [0x90],             asm: 'NOP' }
+];
+var fetchState = { ip: 0, done: false };
+var fetchTimer = null;
+
+function buildMemgrid() {
+  var grid = document.getElementById('memgrid');
+  grid.innerHTML = '';
+  var addr = 0;
+  FETCH_PROG.forEach(function (ins, ii) {
+    var a = document.createElement('div');
+    a.className = 'addr';
+    a.textContent = hex5(FETCH_CS * 16 + addr) + 'H:';
+    var c = document.createElement('div');
+    ins.bytes.forEach(function (b, bi) {
+      var s = document.createElement('span');
+      s.className = 'bytecell';
+      s.id = 'cell_' + (addr + bi);
+      s.textContent = hex2(b);
+      c.appendChild(s);
+    });
+    var lab = document.createElement('span');
+    lab.className = 'addr';
+    lab.textContent = '← ' + ins.asm;
+    c.appendChild(lab);
+    grid.appendChild(a);
+    grid.appendChild(c);
+    addr += ins.bytes.length;
+  });
+}
+function insAtIp(ip) {
+  var addr = 0;
+  for (var i = 0; i < FETCH_PROG.length; i++) {
+    if (addr === ip) return i;
+    addr += FETCH_PROG[i].bytes.length;
+  }
+  return -1;
+}
+function fetchRender() {
+  document.getElementById('csShow').textContent = hex4(FETCH_CS) + 'H';
+  document.getElementById('ipShow').textContent = hex4(fetchState.ip) + 'H';
+  document.getElementById('phyFetch').textContent = hex5(FETCH_CS * 16 + fetchState.ip) + 'H';
+  document.querySelectorAll('#memgrid .bytecell').forEach(function (c) {
+    c.classList.remove('pointed');
+    if (+c.id.slice(5) >= fetchState.ip && !fetchState.done) {
+      var ii = insAtIp(fetchState.ip);
+      if (ii >= 0) {
+        var start = fetchState.ip, end = start + FETCH_PROG[ii].bytes.length;
+        if (+c.id.slice(5) >= start && +c.id.slice(5) < end) c.classList.add('pointed');
+      }
+    }
+  });
+}
+function fetchStep() {
+  if (fetchState.done) {
+    document.getElementById('fetchNote').textContent = '程序已执行到末尾（可点"重置"重来）。';
+    return;
+  }
+  var ii = insAtIp(fetchState.ip);
+  if (ii < 0) { fetchState.done = true; fetchRender(); return; }
+  var ins = FETCH_PROG[ii];
+  document.getElementById('fetchNote').textContent =
+    '① 取指：从物理地址 ' + hex5(FETCH_CS * 16 + fetchState.ip) + 'H 处读出 ' + ins.bytes.length +
+    ' 个字节（' + ins.bytes.map(hex2).join(' ') + '），指令缓冲区得到 "' + ins.asm + '"';
+  /* 字节依次点亮为已取 */
+  ins.bytes.forEach(function (b, bi) {
+    (function (id) {
+      setTimeout(function () {
+        var el = document.getElementById(id);
+        if (el) el.classList.add('fetched');
+      }, 150 + bi * 150);
+    })('cell_' + (fetchState.ip + bi));
+  });
+  setTimeout(function () {
+    fetchState.ip += ins.bytes.length;
+    var ended = fetchState.ip >= FETCH_PROG.reduce(function (n, p) { return n + p.bytes.length; }, 0);
+    if (ended) fetchState.done = true;
+    fetchRender();
+    document.getElementById('fetchNote').textContent =
+      '② IP += ' + ins.bytes.length + '（指令长度）→ IP = ' + hex4(fetchState.ip) +
+      'H，CS:IP 已指向下一条指令' + (fetchState.done ? '。程序结束。' : '。');
+  }, 150 + ins.bytes.length * 150 + 250);
+}
+document.getElementById('fetchStepBtn').addEventListener('click', function () {
+  if (fetchTimer) { clearInterval(fetchTimer); fetchTimer = null; document.getElementById('fetchPlayBtn').textContent = '⏩ 自动播放'; }
+  fetchStep();
+});
+document.getElementById('fetchPlayBtn').addEventListener('click', function () {
+  if (fetchTimer) {
+    clearInterval(fetchTimer); fetchTimer = null;
+    document.getElementById('fetchPlayBtn').textContent = '⏩ 自动播放';
+    return;
+  }
+  document.getElementById('fetchPlayBtn').textContent = '⏸ 暂停';
+  fetchTimer = setInterval(fetchStep, 1000); // 单条指令动画最长约 850ms，留出间隔
+});
+document.getElementById('fetchReset').addEventListener('click', function () {
+  if (fetchTimer) { clearInterval(fetchTimer); fetchTimer = null; document.getElementById('fetchPlayBtn').textContent = '⏩ 自动播放'; }
+  fetchState = { ip: 0, done: false };
+  document.querySelectorAll('#memgrid .bytecell').forEach(function (c) { c.classList.remove('fetched'); });
+  fetchRender();
+  document.getElementById('fetchNote').textContent = '已重置：IP = 0000H，CS:IP 指向第一条指令。';
+});
+
+/* ==== Debug 模拟终端 ==== */
+var dbgAx = 0x0000, dbgBx = 0x0000, dbgCx = 0x0000, dbgDx = 0x0000;
+var dbgState = { waitingReg: null };
+function termPrint(text, cls) {
+  var out = document.getElementById('termOut');
+  var d = document.createElement('div');
+  d.className = 't-line' + (cls ? ' ' + cls : '');
+  d.textContent = text;
+  out.appendChild(d);
+  out.scrollTop = out.scrollHeight;
+}
+function termPrintHTML(html) {
+  var out = document.getElementById('termOut');
+  var d = document.createElement('div');
+  d.className = 't-line';
+  d.innerHTML = html;
+  out.appendChild(d);
+  out.scrollTop = out.scrollHeight;
+}
+function dbgShowR(modifyOnly) {
+  var pad = function (s, n) { while (s.length < n) s += ' '; return s; };
+  if (modifyOnly) {
+    termPrint('AX=' + hex4(dbgAx) + '  已修改。');
+    return;
+  }
+  termPrintHTML('<span class="t-hl">AX=' + hex4(dbgAx) + '  BX=' + hex4(dbgBx) + '  CX=' + hex4(dbgCx) + '  DX=' + hex4(dbgDx) + '</span>');
+  termPrintHTML('<span class="t-dim">SP=FFEE  BP=0000  SI=0000  DI=0000</span>');
+  termPrintHTML('<span class="t-dim">DS=0B32  ES=0B32  SS=0B32  CS=0B32  IP=0100</span>');
+  termPrintHTML('<span class="t-dim">NV UP EI PL NZ NA PO NC</span>');
+  termPrintHTML('<span class="t-dim">0B32:0100 00 00  ADD [BX+SI],AL   </span><span class="t-ok">（提示：用 T 可以单步执行）</span>');
+}
+function dbgShowD() {
+  var base = 0x1000;
+  for (var row = 0; row < 6; row++) {
+    var line = hex5(base + row * 16) + 'H  ';
+    var chars = '';
+    for (var i = 0; i < 16; i++) {
+      var v = ((base + row * 16 + i) * 37 + 0x2A) & 0xFF;
+      line += hex2(v) + ' ';
+      chars += (v >= 0x20 && v < 0x7F) ? String.fromCharCode(v) : '.';
+    }
+    termPrintHTML('<span class="t-ok">' + line + '</span><span class="t-dim">' + chars + '</span>');
+  }
+}
+function dbgRun(cmd) {
+  var raw = cmd.trim();
+  if (!raw) return;
+  termPrintHTML('<span class="t-cmd">- ' + raw.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span>');
+  var parts = raw.split(/\s+/);
+  var c = parts[0].toUpperCase();
+  if (dbgState.waitingReg === 'AX') {
+    if (/^[0-9A-Fa-f]{1,4}$/.test(parts[0])) {
+      dbgAx = parseInt(parts[0], 16);
+      dbgShowR(true);
+    } else {
+      termPrint('输入非法：请输入 1~4 位十六进制数，或直接回车/输入其他命令取消。', 't-err');
+    }
+    dbgState.waitingReg = null;
+    return;
+  }
+  if (c === 'R') {
+    if (parts[1]) {
+      var r = parts[1].toUpperCase();
+      if (r === 'AX') { dbgState.waitingReg = 'AX'; termPrint('AX ' + hex4(dbgAx), 't-ok'); termPrint('输入新的十六进制值：'); }
+      else if (['BX', 'CX', 'DX'].indexOf(r) >= 0) {
+        dbgShowR(false);
+        termPrint('（本模拟器仅支持 R AX 修改；真实 Debug 支持 R 后接任意寄存器，如 R BX 回车后输入新值。）', 't-dim');
+      } else {
+        termPrint('br error（未知寄存器名）', 't-err');
+      }
+    } else {
+      dbgShowR(false);
+    }
+  } else if (c === 'D') {
+    dbgShowD();
+  } else if (c === 'Q') {
+    termPrint('程序正常退出。—— 真实机器上会回到 DOS 提示符。', 't-ok');
+  } else if (['E', 'U', 'T', 'A', 'P'].indexOf(c) >= 0) {
+    termPrint('✓ 认识这个命令！' + ({E: 'E 改写内存', U: 'U 反汇编机器码', T: 'T 单步执行一条指令', A: 'A 以汇编格式写入指令', P: 'P 执行循环/中断/子程序'}[c]) + '。本模拟器演示了 R/D/Q 的效果，其余命令请在真实 Debug 中体验。', 't-ok');
+  } else {
+    termPrint('Unknown command：Debug 不认识 "' + raw + '"。可用命令：R、D、E、U、T、A、P、Q。', 't-err');
+  }
+}
+document.getElementById('termIn').addEventListener('keydown', function (ev) {
+  if (ev.key === 'Enter') {
+    dbgRun(this.value);
+    this.value = '';
+  }
+});
+termPrint('Debug 模拟器已就绪（基于 R/D 命令的简化模拟）。输入 R 试试。', 't-dim');
+dbgShowR(false);
+
+/* ==== JS:INIT ==== */
+var QUIZ = {
+  quizIntro: [
+    { q: "8086 CPU 内部一共有多少个寄存器？", options: ["8 个", "14 个", "16 个", "20 个"], answer: 1,
+      explain: "8086 有 14 个寄存器：AX/BX/CX/DX、SP/BP/SI/DI、CS/DS/ES/SS、IP、PSW。别被“16 位”误导——16 位是它的字长，不是寄存器个数。" },
+    { q: "8086 CPU 中负责“取指令、与内存打交道”的部件是？", options: ["执行部件 EU", "算术逻辑单元 ALU", "总线接口部件 BIU", "控制单元"], answer: 2,
+      explain: "BIU（总线接口部件）负责取指令和读写内存，还内含地址加法器 ∑；EU（执行部件）负责执行指令。两者配合，BIU 还会预取指令放入指令队列。" },
+    { q: "8086 的机器字长是多少？", options: ["8 位", "16 位", "20 位", "32 位"], answer: 1,
+      explain: "8086 一次能处理/传输/暂存 16 位信息，是 16 位机。注意区分：地址总线是 20 位（可寻址 1MB），数据通道是 16 位。" }
+  ],
+  quizRegs: [
+    { q: "8086 的通用寄存器是哪一组？", options: ["CS DS ES SS", "AX BX CX DX", "SP BP SI DI", "IP PSW"], answer: 1,
+      explain: "AX/BX/CX/DX 是通用寄存器；CS/DS/ES/SS 是段寄存器；SP/BP/SI/DI 是指针与变址寄存器。" },
+    { q: "使用 loop 指令做循环时，循环次数存放在哪个寄存器？", options: ["AX", "BX", "CX", "DX"], answer: 2,
+      explain: "CX 是计数器（Count）：执行 loop 时 CX 自动减 1，减到 0 就结束循环，所以循环前要把次数送入 CX。" },
+    { q: "哪个通用寄存器可以默认用于内存寻址，如 [bx]？", options: ["AX", "BX", "CX", "DX"], answer: 1,
+      explain: "BX 是基址寄存器，是四个通用寄存器中唯一能默认出现在 [bx] 这种内存寻址写法里的。" }
+  ],
+  quizWord: [
+    { q: "一个“字”在 8086 中占多少存储空间？", options: ["1 位", "1 字节（8 位）", "2 字节（16 位）", "4 字节（32 位）"], answer: 2,
+      explain: "8086 是 16 位机，1 字 = 16 位 = 2 字节。一个字存入 AX 时，高 8 位进 AH、低 8 位进 AL。" },
+    { q: "执行 MOV AX, 8A3BH 后，AH 的值是？", options: ["3BH", "8AH", "8A3BH", "00H"], answer: 1,
+      explain: "8A3BH 的高 8 位是 8AH，进 AH；低 8 位是 3BH，进 AL。高 8 位 = 高字节 = 数据的前半部分。" },
+    { q: "执行 MOV AL, 0A5H 后（执行前 AX=1234H），AX 的值是？", options: ["A534H", "A5A5H", "1234H", "12A5H"], answer: 3,
+      explain: "只写入 AL，AH 不受影响：AX = 12A5H（AH=12H 不变，AL=34H→A5H）。这正是“拆分寄存器”的意义所在。" }
+  ],
+  quizAddr: [
+    { q: "8086 CPU 计算物理地址的公式是？", options: ["物理地址 = 段地址 + 偏移地址", "物理地址 = 段地址 × 16 + 偏移地址", "物理地址 = 段地址 × 16 × 偏移地址", "物理地址 = 偏移地址 × 16 + 段地址"], answer: 1,
+      explain: "段地址 × 16（二进制左移 4 位、末尾添 4 个 0）后变成 20 位，再加上偏移地址，得到 20 位物理地址。" },
+    { q: "已知段地址 = 1230H，偏移地址 = 1000H，物理地址是？", options: ["2230H", "13300H", "12300H", "123100H"], answer: 1,
+      explain: "1230H × 16 = 12300H（末尾添 0），再加 1000H，得 13300H。用十进制算：0x1230=4656，4656×16=74496，74496+4096=78592=0x13300。" },
+    { q: "8086 中一个段的最大长度是？", options: ["16KB", "64KB", "1MB", "任意长度"], answer: 1,
+      explain: "偏移地址是 16 位的，从 0000H 到 FFFFH，所以一个段最大 64KB。段起始地址还必须是 16 的倍数（末 4 位为 0）。" }
+  ],
+  quizCsip: [
+    { q: "8086 CPU 在任意时刻，把哪里的内容当作指令执行？", options: ["CS:DS 指向的内容", "AX 中的数据", "CS:IP 指向的内容", "内存任意位置"], answer: 2,
+      explain: "CS（代码段寄存器）:IP（指令指针寄存器）共同指向当前要执行的指令，CPU 只认 CS:IP。" },
+    { q: "CPU 取出一条 3 字节的指令后，IP 会如何变化？", options: ["IP 不变", "IP 减 3", "IP 加 1", "IP 加 3"], answer: 3,
+      explain: "取指后 IP 自动加上这条指令的长度（字节数），指向下一条指令。指令多长，IP 就加多少。" },
+    { q: "8086 PC 机刚上电时，CS 和 IP 的值是？", options: ["CS=0000H, IP=FFFFH", "CS=FFFFH, IP=0000H", "CS=IP=0000H", "CS=IP=FFFFH"], answer: 1,
+      explain: "上电时硬件强制设 CS=FFFFH、IP=0000H，CPU 从物理地址 FFFF0H 处执行第一条指令——这是规定的开机入口。" }
+  ],
+  quizDebug: [
+    { q: "在 Debug 中查看（并修改）寄存器内容，用什么命令？", options: ["D", "R", "T", "E"], answer: 1,
+      explain: "R 命令查看全部寄存器；R AX 回车后可输入新值修改 AX。D 是查看内存，E 是改写内存，T 是单步执行。" },
+    { q: "在 Debug 中单步执行一条指令并观察寄存器变化，用什么命令？", options: ["U", "A", "T", "Q"], answer: 2,
+      explain: "T（Trace）单步执行一条指令，执行完自动显示所有寄存器和下一条指令。U 是反汇编，A 是汇编输入，Q 是退出。" },
+    { q: "用 A 命令输入 MOV AX,1234H 后，再用 D 命令查看这段内存，看到机器码是？", options: ["12 34 B8", "B8 34 12", "A1 12 34", "34 12 B8"], answer: 1,
+      explain: "MOV AX,1234H 的机器码是 B8 34 12：操作码 B8 在前，操作数按小端序（低位字节 34 在前、高位 12 在后）存放。" }
+  ]
+};
+
+/* 初始化渲染 */
+renderQuiz('quizIntro', QUIZ.quizIntro);
+renderQuiz('quizRegs', QUIZ.quizRegs);
+renderQuiz('quizWord', QUIZ.quizWord);
+renderQuiz('quizAddr', QUIZ.quizAddr);
+renderQuiz('quizCsip', QUIZ.quizCsip);
+renderQuiz('quizDebug', QUIZ.quizDebug);
+regSetVal(0x8A3B, null); // 默认展示教材例子 8A3BH
+renderAddr();
+chNewAddr();
+buildMemgrid();
+fetchRender();
+
+
+
+
+</script>
+</body>
+</html>

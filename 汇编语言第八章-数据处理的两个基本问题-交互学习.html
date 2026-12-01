@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第八章 数据处理的两个基本问题 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+nav a:hover{color:var(--accent-green);background:rgba(74,222,128,.06)}
+nav a.active{color:var(--accent-green);border-left-color:var(--accent-green);background:rgba(74,222,128,.06)}
+.hero{min-height:58vh;display:flex;flex-direction:column;justify-content:center}
+.hero h1{font-family:var(--mono);font-size:38px;margin-bottom:10px}
+.hero h1 .hl{color:var(--accent-green);text-shadow:0 0 14px rgba(74,222,128,.45)}
+.hero .cursor{color:var(--accent-green);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}
+.hero p{color:var(--dim);max-width:660px;margin-bottom:28px;font-size:15.5px}
+.btn{display:inline-block;font-family:var(--mono);font-size:14px;color:var(--accent-green);background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.4);padding:10px 26px;border-radius:6px;text-decoration:none;cursor:pointer}
+p{margin-bottom:12px;font-size:15px}
+.lead{color:var(--dim);font-size:14.5px}
+code,.r{font-family:var(--mono);color:var(--accent-amber);background:rgba(251,191,36,.08);padding:1px 6px;border-radius:4px;font-size:13.5px}
+.card.cyan{border-left-color:var(--accent-cyan)}
+.card b.key{color:var(--accent-green)}
+.card.amber b.key{color:var(--accent-amber)}
+.card.red b.key{color:var(--accent-red)}
+.card.cyan b.key{color:var(--accent-cyan)}
+.sim-title::before{content:"◆ ";color:var(--accent-cyan)}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}
+.table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+.table th,.table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.table th{background:rgba(56,189,248,.08);color:var(--accent-cyan);font-family:var(--mono);font-weight:normal}
+.q-title{font-family:var(--mono);color:var(--accent-cyan);font-size:12.5px;margin-bottom:10px;letter-spacing:1px}
+.q-item{margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed #223040}
+.q-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.q-text{font-size:14.5px;margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;font-family:var(--sans);font-size:14px;color:var(--text);background:#151d27;border:1px solid #263445;padding:7px 10px;border-radius:5px;margin:4px 0;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--accent-cyan);background:#182330}
+.opt.correct{background:rgba(74,222,128,.12);border-color:var(--accent-green);color:var(--accent-green)}
+.opt.wrong{background:rgba(248,113,113,.12);border-color:var(--accent-red);color:var(--accent-red)}
+.opt:disabled{cursor:default;opacity:.95}
+.verdict{font-family:var(--mono);font-size:13px;margin-top:4px;min-height:20px}
+.explain{display:none;color:var(--dim);font-size:13px;margin-top:4px;padding:8px 10px;background:rgba(56,189,248,.05);border-radius:4px}
+.explain.show{display:block}
+.kv span{color:var(--accent-green)}
+.svg-box{margin:14px 0;background:#0d141d;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto}
+.img-box{margin:14px 0;text-align:center}
+.img-box img{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.img-box .cap{color:var(--dim);font-size:12.5px;margin-top:6px;line-height:1.6}
+.img-box .cap a{color:var(--accent-cyan)}
+</style>
+</head>
+<body data-next="汇编语言第九章-转移指令的原理-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM_LEARN</div>
+  <div class="logo-sub">第八章 · 数据处理的两个基本问题</div>
+  <a href="#hero" data-anchor="hero">开始</a>
+  <a href="#s81" data-anchor="s81">8.1 bx/si/di/bp</a>
+  <a href="#s82" data-anchor="s82">8.2-8.3 数据在哪里</a>
+  <a href="#s84" data-anchor="s84">8.4 寻址方式小结</a>
+  <a href="#s85" data-anchor="s85">8.5 数据多长</a>
+  <a href="#s86" data-anchor="s86">8.6 综合应用</a>
+  <a href="#s87" data-anchor="s87">8.7 div 指令</a>
+  <a href="#s88" data-anchor="s88">8.8-8.9 dd/dup</a>
+  <a href="#lab7" data-anchor="lab7">实验7/问题</a>
+  <a href="#summary" data-anchor="summary">本章小结</a>
+  <div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)">
+    <div style="margin-bottom:6px">章节跳转</div>
+    <a href="汇编语言第七章-更灵活的定位内存地址的方法-交互学习.html" style="padding-left:0;border-left:none">← 第七章 更灵活寻址</a>
+  </div>
+</nav>
+<main>
+<section id="hero" class="hero">
+  <h1><span class="hl">&gt;</span> 数据处理的两个基本问题<span class="cursor">_</span></h1>
+  <p>计算机是进行数据处理、运算的机器。机器指令关心两个基本问题：<strong>处理的数据在什么位置？</strong>以及<strong>要处理的数据有多长？</strong>本章系统总结寻址方式、数据长度、div 指令和 dd/dup 等定义方式。</p>
+  <a class="btn" href="#s81">开始学习</a>
+</section>
+
+<section id="s81">
+  <h2 class="sec"><span class="num">8.1</span>bx、si、di 和 bp</h2>
+  <p>8086 CPU 中，只有这 4 个寄存器可以用在 <code>[...]</code> 中进行内存单元寻址。</p>
+  <table class="table">
+    <tr><th>寄存器</th><th>可用于 [...]</th><th>可单独作为间接寻址</th><th>默认段</th></tr>
+    <tr><td>bx</td><td>是</td><td>是</td><td>DS</td></tr>
+    <tr><td>si</td><td>是</td><td>是</td><td>DS</td></tr>
+    <tr><td>di</td><td>是</td><td>是</td><td>DS</td></tr>
+    <tr><td>bp</td><td>是</td><td>是，但只在 [...] 中</td><td><strong>SS</strong></td></tr>
+  </table>
+  <div class="card red"><b class="key">重要规则：</b>在 <code>[...]</code> 中，这 4 个寄存器可以单独出现，或只能以 4 种组合出现：<code>bx+si</code>、<code>bx+di</code>、<code>bp+si</code>、<code>bp+di</code>。<strong>bx 和 bp 不能同时出现，si 和 di 不能同时出现</strong>。</div>
+  <div class="card amber"><b class="key">bp 的默认段是 SS：</b>只要 <code>[...]</code> 里出现 bp，且没显式给段前缀，段地址默认在 SS 中。这也是 bp 常用于访问栈中数据的原因。</div>
+  <div class="quiz" id="quiz-s81"></div>
+</section>
+
+<section id="s82">
+  <h2 class="sec"><span class="num">8.2-8.3</span>机器指令处理的数据在什么地方</h2>
+  <p>机器指令关心数据在哪里，在汇编语言中有三种表达：</p>
+  <table class="table">
+    <tr><th>位置</th><th>汇编表达</th><th>例子</th></tr>
+    <tr><td>CPU 内部</td><td>寄存器名</td><td><code>mov ax,bx</code></td></tr>
+    <tr><td>内存</td><td>[...] 寻址方式</td><td><code>mov ax,[bx]</code></td></tr>
+    <tr><td>指令缓冲器/指令中</td><td>立即数 (idata)</td><td><code>mov ax,1</code></td></tr>
+  </table>
+  <div class="card cyan"><b class="key">指令执行前：</b>指令中的数据（立即数）已被读入 CPU 指令缓冲器；寄存器数据在寄存器里；内存数据在内存中（需要段地址+偏移地址定位）。</div>
+  <div class="quiz" id="quiz-s82"></div>
+</section><section id="s84">
+  <h2 class="sec"><span class="num">8.4</span>寻址方式小结</h2>
+  <table class="table">
+    <tr><th>寻址方式</th><th>含义</th><th>常用格式</th><th>举例</th></tr>
+    <tr><td>直接寻址</td><td>[idata]</td><td>[idata]</td><td><code>mov ax,[2000H]</code></td></tr>
+    <tr><td>寄存器间接寻址</td><td>[bx]/[si]/[di]/[bp]</td><td>[bx]</td><td><code>mov ax,[bx]</code></td></tr>
+    <tr><td>寄存器相对寻址</td><td>[bx+idata] 等</td><td>idata[bx]</td><td><code>mov ax,[bx+200]</code></td></tr>
+    <tr><td>基址变址寻址</td><td>[bx+si] 等</td><td>[bx][si]</td><td><code>mov ax,[bx+si]</code></td></tr>
+    <tr><td>相对基址变址寻址</td><td>[bx+si+idata] 等</td><td>idata[bx][si]</td><td><code>mov ax,[bx+si+200]</code></td></tr>
+  </table>
+  <div class="quiz" id="quiz-s84"></div>
+</section>
+
+<section id="s85">
+  <h2 class="sec"><span class="num">8.5</span>指令要处理的数据有多长</h2>
+  <p>8086 可以处理 byte（8位）和 word（16位）两种大小的数据。机器指令需要知道数据长度。</p>
+  <div class="img-box">
+    <img src="images/commons-bits-and-bytes.svg" alt="比特与字节示意图（Wikimedia Commons）" style="max-width:560px;background:#fff;padding:8px">
+    <div class="cap">补充图：bit/byte 的一般概念示意。来源：Wikimedia Commons，<a href="https://commons.wikimedia.org/wiki/File:Bits_and_Bytes.svg" target="_blank" rel="noopener">File:Bits_and_Bytes.svg</a>，Fcarmody，CC BY-SA 4.0。8086 中常用数据长度为字节（8 位）和字（16 位），对应本节的 <code>byte ptr</code>/<code>word ptr</code> 与寄存器宽度。</div>
+  </div>
+  <div class="grid2">
+    <div class="card"><b class="key">1. 通过寄存器名指明：</b><code>mov ax,1</code> 是字操作；<code>mov al,1</code> 是字节操作。</div>
+    <div class="card"><b class="key">2. 用 X ptr 指明：</b><code>mov word ptr ds:[0],1</code>；<code>mov byte ptr ds:[0],1</code>。</div>
+  </div>
+  <div class="card amber"><b class="key">3. 其他方法：</b>有些指令默认访问字单元或字节单元，如 <code>push [1000H]</code> 默认字操作（push 只进行字操作）。</div>
+  <div class="card red"><b class="key">常见错误：</b><code>mov [bx],1</code> —— 编译器无法知道是字节还是字，必须写 <code>byte ptr</code> 或 <code>word ptr</code>。</div>
+  <div class="quiz" id="quiz-s85"></div>
+</section>
+
+<section id="s86">
+  <h2 class="sec"><span class="num">8.6</span>寻址方式的综合应用</h2>
+  <p>一个典型的结构化数据访问：公司记录包含公司名称、总裁姓名、排名、收入、著名产品等字段。通过 <code>[bx].idata</code> 访问字段，通过 <code>[bx].idata[si]</code> 访问字段内字符。</p>
+  <pre class="code">; 以 DEC 公司记录为例（seg:60）
+; 排名：word ptr [bx].0CH
+; 收入：dword ptr [bx].10H (低16位) 和 [bx].12H? 取决于布局
+; 产品名字符串： [bx].10H+si
+mov ax,seg
+mov ds,ax
+mov bx,60H
+mov word ptr [bx].0CH,38        ; 排名改为 38
+add word ptr [bx].0EH,70        ; 收入增加 70
+adc word ptr [bx].10H,0         ; 高16位处理进位
+mov byte ptr [bx].10H[si],'V'  ; 修改产品名字符</pre>
+  <div class="card cyan"><b class="key">思路：</b>BX 定位结构体基址，idata 定位字段，SI 定位字段内偏移。C 语言里类似 <code>dec.cp[i]</code> 或 <code>(dec.products)[i]</code>。</div>
+</section>
+
+<section id="s87">
+  <h2 class="sec"><span class="num">8.7</span>div 指令</h2>
+  <p><code>div</code> 是除法指令。使用时需注意：除数长度、被除数默认位置、商和余数位置。</p>
+  <table class="table">
+    <tr><th>除数</th><th>被除数</th><th>商</th><th>余数</th></tr>
+    <tr><td>8 位（reg/mem）</td><td>AX（16位）</td><td>AL</td><td>AH</td></tr>
+    <tr><td>16 位（reg/mem）</td><td>DX:AX（高16位在DX，低16位在AX）</td><td>AX</td><td>DX</td></tr>
+  </table>
+  <div class="card red"><b class="key">除法溢出：</b>如果商过大，目标寄存器放不下，会产生 <strong>0 号中断</strong>（除法溢出）。例如 1000H / 01H，商 1000H 放不进 AL。</div>
+
+  <div class="sim" id="sim-div">
+    <div class="sim-title">div 指令计算器</div>
+    <p class="lead">输入被除数和除数，查看 8 位或 16 位除法的寄存器结果。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0">
+      <select id="divMode"><option value="8">8位除数 (AX / r8)</option><option value="16">16位除数 (DX:AX / r16)</option></select>
+      <label style="color:var(--dim)">被除数(16进制)</label><input id="dividend" value="0064" style="width:90px">
+      <label style="color:var(--dim)">除数(16进制)</label><input id="divisor" value="0A" style="width:70px">
+      <button id="divCalc">计算</button>
+    </div>
+    <div class="kv" id="divOut">-</div>
+    <div class="hint">8位：被除数放 AX，商在 AL，余数在 AH。16位：被除数放 DX:AX，商在 AX，余数在 DX。</div>
+  </div>
+  <div class="quiz" id="quiz-s87"></div>
+</section>
+
+<section id="s88">
+  <h2 class="sec"><span class="num">8.8-8.9</span>伪指令 dd 和 dup</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">dd (define double word)：</b>定义双字型数据，占 4 个字节。<br><code>db 1</code>=1B，<code>dw 1</code>=2B，<code>dd 1</code>=4B。</div>
+    <div class="card"><b class="key">dup：</b>用于数据重复定义。<br><code>db 3 dup (0)</code> = <code>db 0,0,0</code><br><code>db 3 dup (0,1,2)</code> = <code>db 0,1,2,0,1,2,0,1,2</code></div>
+  </div>
+  <pre class="code">data segment
+    db 100 dup (0)           ; 100 个字节的 0
+    dw 20 dup ('ab','CD')    ; 重复定义字型
+    dd 100001                ; 4字节数据
+data ends
+
+stack segment
+    db 200 dup (0)           ; 200字节栈空间
+stack ends</pre>
+  <div class="card cyan"><b class="key">dup 常见用途：</b>开辟大块数据区或栈空间，避免手写大量重复值。</div>
+  <div class="quiz" id="quiz-s88"></div>
+</section>
+
+<section id="lab7">
+  <h2 class="sec"><span class="num">实验7/问题</span>综合应用</h2>
+  <div class="card">
+    <b class="key">问题 8.1：</b>用 div 计算 data 段中第一个数据（dd 100001）除以第二个数据（dw 100）后的结果，商存到第三个数据（dw 0）中。
+    <pre class="code">data segment
+  dd 100001
+  dw 100
+  dw 0
+data ends</pre>
+    <details><summary>参考答案</summary><div class="answer"><pre class="code">mov ax,data
+mov ds,ax
+mov ax,ds:[0]     ; 被除数低16位
+mov dx,ds:[2]     ; 被除数高16位 -> DX:AX=100001
+div word ptr ds:[4] ; 除以 100
+mov ds:[6],ax     ; 商存入第三个数据</pre>100001/100 商 1000，余数 1。商在 AX，余数在 DX。</div></details>
+  </div>
+  <div class="card amber">
+    <b class="key">实验 7 提示：</b>Power idea 公司数据表按“年份、收入、雇员数、人均收入”整理到 table 段。需要用 [bx+idata+si] 定位行、字段、字节；用 div 做 32 位除法（DX:AX / word）求平均收入；注意 dd 占 4 字节、dw 占 2 字节。
+  </div>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速览</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">两个基本问题：</b>数据在哪里？数据多长？</div>
+    <div class="card red"><b class="key">寻址寄存器规则：</b>只有 bx,si,di,bp 可用于 [...]；组合仅 4 种；bx/bp 不同现，si/di 不同现；bp 默认 SS。</div>
+    <div class="card"><b class="key">数据位置：</b>CPU 内部（寄存器）、内存（[...]）、指令中（立即数）。</div>
+    <div class="card"><b class="key">数据长度：</b>寄存器名、word/byte ptr、或指令默认。</div>
+    <div class="card"><b class="key">div：</b>8位除数用 AX；16位除数用 DX:AX。商/余数分别在 AL/AH 或 AX/DX。</div>
+    <div class="card"><b class="key">dd/dup：</b>dd 定义双字(4B)；dup 重复定义，常用于开辟空间。</div>
+  </div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第八章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px">图片来源：Wikimedia Commons <a href="https://commons.wikimedia.org/wiki/File:Bits_and_Bytes.svg" target="_blank" rel="noopener">Bits_and_Bytes.svg</a>（Fcarmody，CC BY-SA 4.0，用作 bit/byte 一般概念示意）；其余为页面内联自绘/代码示例。</p>
+  
+  <p style="margin-top:8px"><a href="汇编语言第七章-更灵活的定位内存地址的方法-交互学习.html">← 第七章</a> · <a href="汇编语言第九章-转移指令的原理-交互学习.html">第九章 →</a></p>
+</footer>
+</main>
+<script src="common.js"></script>
+<script>
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toHex(n,w){var s=(n>>>0).toString(16).toUpperCase(); return ('00000000'+s).slice(-w);}
+function parseHex(s){s=String(s||'0').trim().replace(/h$/i,''); var n=parseInt(s,16); return isNaN(n)?0:n;}
+/* div sim */
+(function(){
+  function calc(){
+    var mode=document.getElementById('divMode').value;
+    var dividend=parseHex(document.getElementById('dividend').value);
+    var divisor=parseHex(document.getElementById('divisor').value);
+    var out=document.getElementById('divOut');
+    if(divisor===0){ out.innerHTML='<span style="color:var(--accent-red)">除数不能为 0（会触发除法溢出/中断）。</span>'; return; }
+    if(mode==='8'){
+      var ax=dividend & 0xFFFF; var dv=divisor & 0xFF; if(dv===0){out.innerHTML='<span style="color:var(--accent-red)">除数为0</span>';return;}
+      var q=Math.floor(ax/dv), r=ax%dv;
+      if(q>0xFF){ out.innerHTML='<span style="color:var(--accent-red)">除法溢出：商 '+toHex(q,4)+'H 超过 AL(8位) 范围，将触发 0 号中断。</span>'; return; }
+      out.innerHTML='AX='+toHex(ax,4)+'H ÷ '+toHex(dv,2)+'H → 商 AL=<span>'+toHex(q,2)+'H</span>，余数 AH=<span>'+toHex(r,2)+'H</span> ('+q+'...'+r+')';
+    } else {
+      var dxax=dividend & 0xFFFFFFFF; var dv16=divisor & 0xFFFF; if(dv16===0){out.innerHTML='<span style="color:var(--accent-red)">除数为0</span>';return;}
+      // interpret dividend as DX:AX where user gave low part? We'll use dividend as full 32-bit if <=FFFFFFFF
+      var q2=Math.floor(dxax/dv16), r2=dxax%dv16;
+      if(q2>0xFFFF){ out.innerHTML='<span style="color:var(--accent-red)">除法溢出：商 '+toHex(q2,8)+'H 超过 AX(16位) 范围，将触发 0 号中断。</span>'; return; }
+      out.innerHTML='DX:AX='+toHex(dxax,8)+'H ÷ '+toHex(dv16,4)+'H → 商 AX=<span>'+toHex(q2,4)+'H</span>，余数 DX=<span>'+toHex(r2,4)+'H</span> ('+q2+'...'+r2+')';
+    }
+  }
+  document.getElementById('divCalc').addEventListener('click',calc); calc();
+})();
+
+var QUIZ={
+  'quiz-s81':[
+    {q:'以下哪个寄存器组合不能用于内存寻址？',options:['[bx+si]','[bp+di]','[bx+bp]','[bp+si+idata]'],answer:2,explain:'bx 和 bp 不能同时出现，si 和 di 也不能同时出现。'},
+    {q:'[bp] 默认的段寄存器是？',options:['DS','ES','SS','CS'],answer:2,explain:'bp 默认段为 SS，其余 bx/si/di 默认 DS。'},
+    {q:'可以单独在 [...] 中进行寻址的寄存器有？',options:['ax,bx,cx,dx','bx,si,di,bp','si,di,sp,ip','bx,bp,sp,ip'],answer:1,explain:'只有 bx, si, di, bp 可用于 [...] 寻址。'}
+  ],
+  'quiz-s82':[
+    {q:'mov ax,1 中数据 1 位于？',options:['寄存器','内存','指令中（立即数）','端口'],answer:2,explain:'立即数(idata)直接包含在机器指令中。'},
+    {q:'mov ax,[bx] 中源操作数数据位于？',options:['寄存器','内存','指令中','栈顶'],answer:1,explain:'[bx] 表示内存单元，数据在内存中。'}
+  ],
+  'quiz-s84':[
+    {q:'[bx+si+200] 属于哪种寻址方式？',options:['直接寻址','寄存器间接寻址','相对基址变址寻址','寄存器寻址'],answer:2,explain:'基址+变址+相对偏移 idata = 相对基址变址寻址。'}
+  ],
+  'quiz-s85':[
+    {q:'mov [bx],1 会导致什么问题？',options:['正常执行','编译器无法确定操作是字节还是字','BX 被清零','DS 错误'],answer:1,explain:'没有寄存器名指明长度，也没 ptr，编译器不知道传送字节还是字。'},
+    {q:'要将内存字节单元置 1，应写？',options:['mov [bx],1','mov word ptr [bx],1','mov byte ptr [bx],1','mov al,[bx],1'],answer:2,explain:'byte ptr 明确指定字节操作。'}
+  ],
+  'quiz-s87':[
+    {q:'8位除法 div bl 中，被除数在哪里？',options:['AL','AX','DX:AX','BX'],answer:1,explain:'除数8位时，被除数16位默认在 AX；商在 AL，余数在 AH。'},
+    {q:'16位除法 div bx 中，商和余数分别在哪？',options:['AL,AH','AX,DX','DX,AX','AX,BX'],answer:1,explain:'除数16位时，被除数32位在 DX:AX；商在 AX，余数在 DX。'},
+    {q:'除法溢出会产生什么？',options:['CF=1','0号中断','程序自动跳过','结果为0'],answer:1,explain:'商超出目标寄存器范围时触发 0 号中断（除法溢出）。'}
+  ],
+  'quiz-s88':[
+    {q:'dd 1 定义的数据占几个字节？',options:['1','2','4','8'],answer:2,explain:'dd = define double word，双字占 4 字节。'},
+    {q:'db 3 dup (0,1) 等价于？',options:['db 0,1,0,1,0,1','db 0,0,0,1,1,1','db 3,0,1','db 0,1,2'],answer:0,explain:'dup 将括号内模式重复3次：0,1,0,1,0,1。'}
+  ]
+};
+Object.keys(QUIZ).forEach(function(k){renderQuiz(k,QUIZ[k]);});
+(function(){var links=document.querySelectorAll('nav a[data-anchor]');var obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle('active',a.getAttribute('data-anchor')===e.target.id);});}});},{rootMargin:'-30% 0px -60% 0px'});document.querySelectorAll('section[id]').forEach(function(s){obs.observe(s);});})();
+</script>
+</body>
+</html>

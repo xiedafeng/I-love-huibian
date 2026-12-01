@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第十六章 直接定址表 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+.tbl{display:flex;gap:3px;flex-wrap:wrap;margin:10px 0;font-family:var(--mono);font-size:12px}
+.tbl .c{border:1px solid var(--line);background:#151d27;padding:5px 6px;border-radius:3px;text-align:center;min-width:30px}
+.tbl .c .i{color:var(--dim);font-size:10px;display:block}.tbl .c .v{color:var(--accent-cyan)}
+.tbl .c.hit{border-color:var(--accent-green);background:rgba(74,222,128,.15)}
+.tbl .c.hit .v{color:var(--accent-green);font-weight:bold}
+</style>
+</head>
+<body data-next="汇编语言第十七章-BIOS键盘输入和磁盘读写-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM · CH16</div>
+  <div class="logo-sub">直接定址表</div>
+  <a href="#s161">16.1-16.2 数据标号</a>
+  <a href="#s163">16.3 用查表代替分支</a>
+  <a href="#s164">16.4 程序入口地址表</a>
+  <a href="#s16lab">实验 16</a>
+  <a href="#summary">本章小结</a>
+</nav>
+<main>
+<h1>第十六章　直接定址表</h1>
+<p class="subtitle">一句话概括：与其写一长串 <code>if/else</code>（<code>cmp</code> + 跳转），不如把结果<strong>做成表</strong>，用下标<strong>一次查表</strong>得到答案。</p>
+
+<section id="s161">
+  <h2 class="sec"><span class="num">16.1-16.2</span>描述单元长度的数据标号</h2>
+  <pre class="code">data segment
+    a  db 1,2,3,4,5,6,7,8          ; 标号 a 描述一个字节单元
+    b  dw 1,2,3,4,5,6,7,8          ; 标号 b 描述一个字单元
+    c  dd 1,2,3,4                  ; 标号 c 描述一个双字单元
+data ends</pre>
+  <div class="grid2">
+    <div class="card"><b class="key">长度属性</b><br>用 <code>db</code>/<code>dw</code>/<code>dd</code> 定义的标号除代表地址外，还带<strong>长度属性</strong>：<code>mov ax,a</code> 得到偏移地址，<code>mov ax,a[si]</code> 取 <code>a+si</code> 处的内容。</div>
+    <div class="card amber"><b class="key">跨段使用</b><br>数据标号可在指令中作偏移地址，但要确认它属于哪个段：<code>assume cs:code,ds:data</code> 后先 <code>mov ax,data / mov ds,ax</code>，再 <code>mov al,a[3]</code>。</div>
+  </div>
+  <div class="card red"><b class="key">段前缀：</b>若要在代码段里使用数据标号，需用 <code>assume</code> 声明并配 <code>cs:</code> 等前缀，或把标号定义在代码段内。段寄存器没设好，访问的就是错误内存。</div>
+
+  <h3>检测点 16.1</h3>
+  <p>把 <code>code</code> 段中 <code>a</code> 处的 8 个字累加，结果存入 <code>b</code> 处的双字，补全程序。</p>
+  <pre class="code">a dw 1,2,3,4,5,6,7,8
+b dd 0
+start:  mov si,0
+        mov cx,8
+    s:  mov ax,______
+        add ______,ax
+        adc ______,0
+        add si,______
+        loop s</pre>
+  <details style="background:#0f1620;border:1px solid var(--line);padding:10px;border-radius:6px;margin-top:8px">
+    <summary style="cursor:pointer;color:var(--accent-amber)">参考答案</summary>
+    <pre class="code" style="margin-top:8px">s:  mov ax,a[si]            ; 取 a 处第 si 个字
+    add word ptr b[0],ax    ; 低 16 位相加
+    adc word ptr b[2],0     ; 进位加到高 16 位
+    add si,2                ; 字型数据，偏移每次 +2</pre>
+    <p style="margin-top:6px"><code>b</code> 是双字：低 16 位在 <code>b[0]</code>、高 16 位在 <code>b[2]</code>；必须用 <code>adc</code> 把 CF 加到高位，才是“双字累加器”。</p>
+  </details>
+
+  <h3>检测点 16.2</h3>
+  <p>把 <code>data</code> 段中 8 个字节累加，结果存入 <code>b</code> 处的字。程序开头 <code>assume cs:code,es:data</code>，应补全哪两条指令？</p>
+  <details style="background:#0f1620;border:1px solid var(--line);padding:10px;border-radius:6px;margin-top:8px">
+    <summary style="cursor:pointer;color:var(--accent-amber)">参考答案</summary>
+    <pre class="code" style="margin-top:8px">mov ax,data
+mov es,ax</pre>
+    <p style="margin-top:6px"><code>assume cs:code,es:data</code> 声明 <code>data</code> 段由 <strong>ES</strong> 指向，汇编器会自动给 <code>a[si]</code>、<code>b</code> 加 <code>es:</code> 前缀，所以必须先把段地址装入 <code>ES</code>。</p>
+  </details>
+  <div class="quiz" id="quiz-s161"></div>
+</section>
+
+<section id="s163">
+  <h2 class="sec"><span class="num">16.3</span>直接定址表：用查表代替分支</h2>
+  <pre class="code">; 根据 al 中的数值（0~15）显示对应的十六进制字符
+table  db "0123456789ABCDEF"
+...
+mov    bx,offset table
+mov    al,8
+xlat                        ; al ← [bx+al]，结果就是字符 '8'</pre>
+  <div class="grid2">
+    <div class="card"><b class="key">用途 1：代替分支</b><br>把「输入 → 输出」的对应关系预先写进内存，运行时用输入值作偏移一次取出，省去大量 <code>cmp</code>/跳转。</div>
+    <div class="card amber"><b class="key">用途 2：存结果</b><br>求 sin 值、按角度查颜色、按错误码查提示信息——凡“有限输入对应固定输出”都适合做表。</div>
+  </div>
+  <div class="card red"><b class="key">元素长度：</b>表元素可为字节、字、双字。元素长度不同，偏移要<strong>乘以元素长度</strong>（字表 ×2、双字表 ×4），否则查错表项。</div>
+
+  <div class="sim" id="sim-table">
+    <div class="sim-title">字节表查表器（xlat 演示）</div>
+    <div class="row">
+      <label>下标(0~15)</label><input id="tbIdx" value="8" style="width:70px">
+      <button id="tbGo">查表</button>
+    </div>
+    <div class="tbl" id="tbCells"></div>
+    <div class="out" id="tbOut"></div>
+  </div>
+  <div class="quiz" id="quiz-s163"></div>
+</section>
+
+<section id="s164">
+  <h2 class="sec"><span class="num">16.4</span>程序入口地址的直接定址表</h2>
+  <p>把多个子程序的入口地址做成一张表，用<strong>功能号作下标</strong>调用：</p>
+  <pre class="code">table dw sub1,sub2,sub3,sub4
+
+start:  mov ah,2                ; 功能号
+        mov bl,ah
+        mov bh,0
+        add bx,bx               ; 每个表项 2 字节，所以要 ×2
+        call word ptr table[bx]</pre>
+  <div class="card"><b class="key">意义：</b>这就是“用功能号调用子程序”的实现方式，也是 <code>int 21H</code> 用 <code>ah</code> 选功能等中断例程背后的组织方式。</div>
+
+  <div class="sim" id="sim-entry">
+    <div class="sim-title">功能号 → 入口表项计算器（字表，×2）</div>
+    <div class="row">
+      <label>功能号(0~3)</label><input id="enFn" value="2" style="width:70px">
+      <button id="enGo">计算</button>
+    </div>
+    <div class="out" id="enOut"></div>
+  </div>
+  <div class="quiz" id="quiz-s164"></div>
+</section>
+
+<section id="s16lab">
+  <h2 class="sec"><span class="num">实验</span>实验 16　多功能的 int 7CH 中断例程</h2>
+  <p><b>内容：</b>编写并安装 <code>int 7CH</code> 例程，用 <code>ah</code> 中的功能号提供 4 个功能：</p>
+  <table>
+    <tr><th>功能号</th><th>功能</th></tr>
+    <tr><td>0</td><td>清屏</td></tr>
+    <tr><td>1</td><td>设置前景色（al=0~7）</td></tr>
+    <tr><td>2</td><td>设置背景色（al=0~7）</td></tr>
+    <tr><td>3</td><td>向上滚动一行</td></tr>
+  </table>
+  <ol>
+    <li>用<strong>直接定址表</strong>存 4 个子程序入口，例程内部按 <code>ah</code> 查表 <code>call</code>。</li>
+    <li>清屏：把 <code>B800H</code> 起 4000 字节全写成空格 + 属性。</li>
+    <li>设置前/背景色：修改 <code>0040:0017H</code> 处的属性字节（高 4 位背景、低 4 位前景）。</li>
+    <li>滚动一行：第 1~24 行整体上移，最后一行填空格。</li>
+    <li>安装方式同第 12、13 章：复制到 <code>0:200</code>，改 <code>7CH×4</code> 的表项。</li>
+  </ol>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速查</h2>
+  <table>
+    <tr><th>主题</th><th>要点</th></tr>
+    <tr><td>数据标号</td><td>db/dw/dd 定义的标号带长度属性；<code>a[si]</code> 以 a 为基址取内容</td></tr>
+    <tr><td>跨段使用</td><td>assume 声明 + 段寄存器装入正确段地址；代码段内用需 cs: 前缀</td></tr>
+    <tr><td>直接定址表</td><td>用输入值作下标一次查表，代替 cmp 分支；存“输入→输出”对应关系</td></tr>
+    <tr><td>偏移计算</td><td>下标 × 元素长度：字节 ×1、字 ×2、双字 ×4</td></tr>
+    <tr><td>入口地址表</td><td><code>table dw sub1,...</code> + <code>call word ptr table[bx]</code>，功能号选子程序</td></tr>
+    <tr><td>双字累加</td><td>低字 add、高字 adc 带进位；si 按元素长度递增</td></tr>
+  </table>
+  <div class="quiz" id="quiz-summary"></div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第十六章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px"><a href="汇编语言第十五章-外中断-交互学习.html">← 第十五章</a> · <a href="汇编语言第十七章-BIOS键盘输入和磁盘读写-交互学习.html">第十七章 →</a></p>
+</footer>
+</main>
+
+<script src="common.js"></script>
+<script>
+function hx(n,w){return ((n>>>0)&((1<<(w*4))-1)).toString(16).toUpperCase().padStart(w,'0');}
+
+/* ---- 16.3 字节表查表器 ---- */
+(function(){
+  const TABLE='0123456789ABCDEF';
+  const out=document.getElementById('tbOut'), cells=document.getElementById('tbCells');
+  function go(){
+    const i=parseInt(document.getElementById('tbIdx').value,10);
+    if(Number.isNaN(i)||i<0||i>15){out.textContent='下标应为 0~15 的整数';return;}
+    cells.innerHTML=TABLE.split('').map(function(ch,k){
+      return '<div class="c'+(k===i?' hit':'')+'"><span class="i">'+k+'</span><span class="v">'+ch+'</span></div>';
+    }).join('');
+    out.textContent='table db "0123456789ABCDEF"\nmov bx,offset table\nmov al,'+i+'\nxlat                ; al ← [bx+al]\n\n下标 = '+i+' → 表项地址 table+'+i+' → 结果 AL = \''+TABLE[i]+'\'（'+hx(TABLE.charCodeAt(i),2)+'H）\n\n表元素是字节，所以偏移 = 下标 × 1；若是字表则偏移要 ×2。';
+  }
+  document.getElementById('tbGo').onclick=go;
+  go();
+})();
+
+/* ---- 16.4 入口地址表 ---- */
+(function(){
+  const out=document.getElementById('enOut');
+  const names=['sub1','sub2','sub3','sub4'];
+  function go(){
+    const f=parseInt(document.getElementById('enFn').value,10);
+    if(Number.isNaN(f)||f<0||f>3){out.textContent='功能号应为 0~3';return;}
+    const bx=f*2;
+    out.textContent='table dw sub1,sub2,sub3,sub4\nmov ah,'+f+'        ; 功能号\nmov bl,ah\nmov bh,0\nadd bx,bx          ; 字表：偏移 ×2\nmov ax,offset table\ncall word ptr table[bx]\n\n功能号 '+f+' → 表项偏移 = '+f+' × 2 = '+bx+' = '+hx(bx,4)+'H → 调用 '+names[f]+'\n\n这就是 int 21H 用 ah 选功能的实现方式。';
+  }
+  document.getElementById('enGo').onclick=go;
+  go();
+})();
+
+renderQuiz('quiz-s161',[
+  {q:'mov ax,a[si] 中，标号 a 提供的是？',opts:['段地址','偏移地址（基址）','长度','内容'],a:1,exp:'标号代表偏移地址并带长度属性；a[si] 是以 a 为基址、si 为变址取内容。'},
+  {q:'assume cs:code,es:data 时，访问 data 段的 a[si] 会自动加哪个前缀？',opts:['ds:','cs:','es:','ss:'],a:2,exp:'assume 声明 data 段由 ES 指向，所以必须先把 data 段地址装入 ES，访问时自动加 es:。'}
+]);
+renderQuiz('quiz-s163',[
+  {q:'xlat 指令的查表地址是？',opts:['[bx+al]','[bp+si]','[si+di]','[bx+si]'],a:0,exp:'xlat 用 AL 作下标、BX 作表首：AL ← [BX+AL]。'},
+  {q:'若表元素是字（2 字节），下标 i 的偏移应为？',opts:['i','i×2','i×4','i+2'],a:1,exp:'偏移 = 下标 × 元素长度；字表为 ×2，双字表为 ×4。'}
+]);
+renderQuiz('quiz-s164',[
+  {q:'table dw sub1,sub2,... 中用功能号 2 调用子程序，bx 应为？',opts:['2','4','6','8'],a:1,exp:'功能号 2 × 元素长度 2 = 4，即 call word ptr table[4] 取第 3 个入口。'}
+]);
+renderQuiz('quiz-summary',[
+  {q:'直接定址表相比 cmp 分支的主要优势是？',opts:['占用内存更少','用输入作下标一次查表，代码更短且易扩展','执行速度一定更慢','只能用于字符'],a:1,exp:'把对应关系写进内存，运行时一次取出，省去大量比较跳转，且增删表项方便。'}
+]);
+</script>
+</body>
+</html>

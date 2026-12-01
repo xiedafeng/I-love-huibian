@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第九章 转移指令的原理 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+.img-box{margin:14px 0;text-align:center}
+.img-box img{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.img-box .cap{color:var(--dim);font-size:12.5px;margin-top:6px;line-height:1.6}
+.img-box .cap a{color:var(--accent-cyan)}
+</style>
+</head>
+<body data-next="汇编语言第十章-CALL和RET指令-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM · CH9</div>
+  <div class="logo-sub">转移指令的原理</div>
+  <a href="#s91">9.1 offset</a>
+  <a href="#s92">9.2-9.3 jmp 位移转移</a>
+  <a href="#s94">9.4-9.6 目的地址转移</a>
+  <a href="#s97">9.7-9.8 jcxz / loop</a>
+  <a href="#s99">9.9-9.10 位移意义与超界</a>
+  <a href="#s9lab">实验8 / 实验9</a>
+  <a href="#summary">本章小结</a>
+</nav>
+<main>
+<h1>第九章　转移指令的原理</h1>
+<p class="subtitle">一句话概括：<code>jmp</code> 的“跳”有两种实现——<strong>按位移转移</strong>（相对转移，<code>jmp short</code>/<code>jmp near ptr</code>）和<strong>按目的地址转移</strong>（<code>jmp far ptr</code>、寄存器、内存）；理解位移，才能理解 <code>loop</code>、<code>jcxz</code> 和编译器报错。</p>
+
+<section id="s91">
+  <h2 class="sec"><span class="num">9.1</span>操作符 offset</h2>
+  <p><code>offset 标号</code> 取得标号的偏移地址。它由<strong>编译器在汇编时</strong>算出，不是运行时指令去读内存。</p>
+  <pre class="code">assume cs:code
+code segment
+start:  mov ax,offset start     ; AX = start 的偏移（通常是 0）
+    s:  mov ax,offset s         ; AX = s 的偏移（即 start 处指令的长度）
+code ends
+end start</pre>
+  <div class="card green"><b class="key">要点：</b><code>offset</code> 是伪操作符，结果在汇编阶段确定；<code>seg 标号</code> 取得段地址（同样是编译期值）。它们常用于在运行时计算或设置地址。</div>
+  <div class="quiz" id="quiz-s91"></div>
+</section>
+
+<section id="s92">
+  <h2 class="sec"><span class="num">9.2-9.3</span>jmp 指令与按位移转移</h2>
+  <p><code>jmp</code> 是无条件转移指令，可以只改 IP，也可以同时改 CS:IP。按“位移”转移的写法：</p>
+  <table>
+    <tr><th>指令</th><th>位移范围</th><th>机器码形式</th><th>效果</th></tr>
+    <tr><td><code>jmp short 标号</code></td><td>8 位：-128 ~ +127</td><td><code>EB 位移</code></td><td><code>IP = IP + 8位位移</code></td></tr>
+    <tr><td><code>jmp near ptr 标号</code></td><td>16 位：-32768 ~ +32767</td><td><code>E9 位移</code></td><td><code>IP = IP + 16位位移</code>（段内）</td></tr>
+    <tr><td><code>jmp far ptr 标号</code></td><td>直接给出目的地址</td><td><code>EA 偏移 段地址</code></td><td>同时改 CS、IP（段间）</td></tr>
+  </table>
+  <div class="card amber"><b class="key">关键细节：</b>位移是相对<strong>当前 IP（已指向下一条指令）</strong>的偏移。CPU 取出 <code>jmp short s</code> 后，IP 已经加上该指令长度，再加位移得到目标。</div>
+
+  <div class="img-box">
+    <img src="images/commons-flowchart-en.svg" alt="通用程序流程图示意（Wikimedia Commons）" style="max-width:320px;background:#fff;padding:8px">
+    <div class="cap">补充图：通用流程图中的判断与分支结构。来源：Wikimedia Commons，<a href="https://commons.wikimedia.org/wiki/File:Flowchart_en.svg" target="_blank" rel="noopener">File:Flowchart_en.svg</a>，Erik Streb，CC BY-SA 3.0。它用于帮助理解“转移/分支”概念；8086 的 <code>jmp/jcxz/loop</code> 是机器指令级转移，具体由位移或目的地址实现。</div>
+  </div>
+
+  <div class="sim" id="sim-jmp">
+    <div class="sim-title">jmp short 位移计算器</div>
+    <div class="row">
+      <label>jmp 指令偏移</label><input id="jmpFrom" value="0008" style="width:90px">
+      <label>目标标号偏移</label><input id="jmpTo" value="0003" style="width:90px">
+      <label>jmp 指令长度</label><select id="jmpLen"><option value="2">2 (short/loop/jcxz)</option><option value="3">3 (near jmp)</option></select>
+      <button id="jmpCalc">计算</button>
+    </div>
+    <div class="out" id="jmpOut"></div>
+  </div>
+  <div class="quiz" id="quiz-s92"></div>
+</section>
+
+<section id="s94">
+  <h2 class="sec"><span class="num">9.4-9.6</span>目的地址在指令/寄存器/内存中的 jmp</h2>
+  <pre class="code">jmp far ptr s          ; 指令中直接含 段地址:偏移地址（5 字节：EA 偏移 段）
+jmp ax                 ; 转移地址在寄存器中（只改 IP）
+jmp word ptr [bx]      ; 内存中存的是偏移地址（只改 IP）
+jmp dword ptr [bx]     ; 内存中存的是 偏移+段地址（改 IP 和 CS）</pre>
+  <div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div class="card"><b class="key">word ptr</b>：从内存读 1 个字 → IP。只做段内转移。</div>
+    <div class="card"><b class="key">dword ptr</b>：从内存读 2 个字 → 低字给 IP，高字给 CS。段间转移。</div>
+  </div>
+  <div class="card red"><b class="key">易错：</b><code>jmp word ptr ds:[0]</code> 是“把 ds:[0] 处的字送入 IP”，不是“跳到 ds:[0] 执行该处数据”。目标地址来自内存中的值。</div>
+  <div class="quiz" id="quiz-s94"></div>
+</section>
+
+<section id="s97">
+  <h2 class="sec"><span class="num">9.7-9.8</span>jcxz 指令与 loop 指令</h2>
+  <h3>jcxz（jump if CX zero）</h3>
+  <pre class="code">jcxz 标号   ; 若 (cx)==0 则转移；否则顺序执行。短转移（8位位移）</pre>
+  <p>常用于“循环前先判断 CX 是否为 0”，避免 <code>loop</code> 在 CX=0 时执行 65536 次。</p>
+  <h3>loop</h3>
+  <pre class="code">loop 标号   ; (cx)=(cx)-1；若 (cx)!=0 则转移。短转移（E2 位移）</pre>
+  <div class="card amber"><b class="key">共同点：</b>两者都是<strong>按位移</strong>进行的短转移，范围 -128~+127。代码搬家后仍然正确，因为位移是相对的。</div>
+
+  <div class="sim" id="sim-loop">
+    <div class="sim-title">jcxz / loop 行为观察器</div>
+    <div class="row">
+      <label>CX 初值</label><input id="lpCx" value="3" style="width:70px">
+      <button id="lpStep">单步</button><button id="lpReset">重置</button>
+      <span class="mono" style="color:var(--dim);font-size:13px" id="lpStatus">就绪</span>
+    </div>
+    <div class="out" id="lpOut"></div>
+  </div>
+  <div class="quiz" id="quiz-s97"></div>
+</section>
+
+<section id="s99">
+  <h2 class="sec"><span class="num">9.9-9.10</span>根据位移进行转移的意义与超界检测</h2>
+  <div class="card green"><b class="key">9.9 位移转移的意义：</b>用位移转移，<strong>程序被装到内存的任何位置都能正确执行</strong>（位置无关），这是编译器偏爱相对转移的原因。反过来，<code>jmp far ptr</code> 这类绝对地址转移，代码搬家就可能跳错。</div>
+  <div class="card red"><b class="key">9.10 超界检测：</b><code>jmp short s</code> 中 <code>s</code> 距离过远（超过 ±128 字节）时，masm 报错：<strong>「Jump out of range」</strong>。解决办法：改用 <code>jmp near ptr s</code>，或调整代码结构。</div>
+  <table>
+    <tr><th>转移类型</th><th>是否位置无关</th><th>典型指令</th></tr>
+    <tr><td>段内短/近位移</td><td>是</td><td><code>jmp short</code>、<code>jmp near ptr</code>、<code>loop</code>、<code>jcxz</code></td></tr>
+    <tr><td>段内间接/直接绝对</td><td>取决于地址来源</td><td><code>jmp ax</code>、<code>jmp word ptr [bx]</code></td></tr>
+    <tr><td>段间直接</td><td>否（含绝对 CS:IP）</td><td><code>jmp far ptr</code></td></tr>
+  </table>
+  <div class="quiz" id="quiz-s99"></div>
+</section>
+
+<section id="s9lab">
+  <h2 class="sec"><span class="num">实验</span>实验 8 分析奇怪程序 / 实验 9 根据材料编程</h2>
+  <h3>实验 8：分析一个奇怪的程序</h3>
+  <pre class="code">assume cs:codesg
+codesg segment
+        mov ax,4c00h
+        int 21h
+start:
+s:      nop
+        mov di,offset s
+        mov si,offset s2
+        mov ax,cs:[si]
+        mov cs:[di],ax
+s0:     jmp short s
+s1:     mov ax,0
+        int 21h
+        mov ax,0
+s2:     jmp short s1
+codesg ends
+end start</pre>
+  <div class="card"><b class="key">分析要点：</b>程序<strong>可以正确返回</strong>。<code>jmp short</code> 机器码中存的是<strong>位移</strong>，不是目的地址。把 <code>s2</code> 处的 <code>jmp short s1</code> 复制到 <code>s</code> 后，同一位移从新位置算，就指向了文件开头的 <code>mov ax,4c00h</code>。这正好印证 9.9：<strong>位移转移让代码与位置无关</strong>。</div>
+  <h3>实验 9：根据材料编程</h3>
+  <p>任务：在屏幕中间分别显示绿色、绿底红色、白底蓝色的字符串 <code>'welcome to masm!'</code>。需要掌握 B800H 显存、每字符 2 字节（ASCII+属性）、一行 160 字节、行列偏移计算。</p>
+  <div class="card amber"><b class="key">提示：</b>字符串长 16，80 列居中起始列 = (80-16)/2 = 32；取 12、13、14 行；属性字节分别为 <code>02H</code>（绿）、<code>24H</code>（绿底红字）、<code>71H</code>（白底蓝字）。偏移 = (行号×80+列号)×2。</div>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速查</h2>
+  <table>
+    <tr><th>指令/操作符</th><th>关键行为</th><th>转移性质</th></tr>
+    <tr><td><code>offset 标号</code></td><td>编译期取得偏移地址</td><td>—</td></tr>
+    <tr><td><code>jmp short</code></td><td>IP = IP + 8位位移</td><td>段内短，相对</td></tr>
+    <tr><td><code>jmp near ptr</code></td><td>IP = IP + 16位位移</td><td>段内近，相对</td></tr>
+    <tr><td><code>jmp far ptr</code></td><td>用指令中的 CS:IP</td><td>段间，直接</td></tr>
+    <tr><td><code>jmp ax</code></td><td>IP = (ax)</td><td>段内，寄存器</td></tr>
+    <tr><td><code>jmp word/dword ptr mem</code></td><td>从内存取偏移/段:偏移</td><td>段内/段间，内存</td></tr>
+    <tr><td><code>jcxz</code></td><td>CX==0 则短转移</td><td>段内短，相对</td></tr>
+    <tr><td><code>loop</code></td><td>CX=CX-1；不为0则短转移</td><td>段内短，相对</td></tr>
+  </table>
+  <div class="quiz" id="quiz-summary"></div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第九章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px">图片来源：Wikimedia Commons <a href="https://commons.wikimedia.org/wiki/File:Flowchart_en.svg" target="_blank" rel="noopener">Flowchart_en.svg</a>（Erik Streb，CC BY-SA 3.0，用作通用流程/分支概念示意）；其余为页面内联自绘/代码示例。</p>
+  
+  <p style="margin-top:8px"><a href="汇编语言第八章-数据处理的两个基本问题-交互学习.html">← 第八章</a> · <a href="汇编语言第十章-CALL和RET指令-交互学习.html">第十章 →</a></p>
+</footer>
+</main>
+
+<script src="common.js"></script>
+<script>
+
+renderQuiz('quiz-s91',[
+  {q:'offset 标号 的值在什么时候确定？',opts:['程序运行时','编译/汇编时','链接后由操作系统确定','CPU 执行该指令时'],a:1,exp:'offset 是伪操作符，编译器在汇编阶段计算标号的偏移地址。'},
+  {q:'mov ax,offset start 中，若 start 在段首，AX 通常为？',opts:['0000H','0001H','段地址','不确定'],a:0,exp:'段内第一个标号通常偏移为 0（视具体代码而定，此处按典型情况）。'}
+]);
+renderQuiz('quiz-s92',[
+  {q:'jmp short 标号 的位移是相对谁计算的？',opts:['jmp 指令本身的起始地址','jmp 指令执行后、已指向下一条指令的 IP','CS:0000','目标标号的段地址'],a:1,exp:'CPU 取出 jmp 后 IP 已指向下一条指令，位移 = 目标偏移 - 当前 IP。'},
+  {q:'jmp short 的机器码通常是？',opts:['E9 位移','EA 偏移 段','EB 位移','E2 位移'],a:2,exp:'jmp short 是 EB + 8位位移；E9 是 near jmp；E2 是 loop。'}
+]);
+renderQuiz('quiz-s94',[
+  {q:'jmp dword ptr ds:[0] 会修改哪些寄存器？',opts:['只改 IP','只改 CS','同时改 CS 和 IP','不修改任何寄存器'],a:2,exp:'dword ptr 从内存读低字给 IP、高字给 CS，实现段间转移。'},
+  {q:'jmp word ptr [bx] 的转移目标来自？',opts:['BX 寄存器的值','内存中 [bx] 处的一个字','CS:BX','指令中的立即数'],a:1,exp:'word ptr 表示从内存单元取一个字作为新的 IP。'}
+]);
+renderQuiz('quiz-s97',[
+  {q:'jcxz 标号 执行转移的条件是？',opts:['CX!=0','CX==0','ZF==0','CX>0'],a:1,exp:'jcxz = jump if CX zero，仅当 CX 为 0 时转移。'},
+  {q:'loop 指令的执行顺序是？',opts:['先判断 CX，再 CX-1','CX=CX-1，再判断 CX!=0 则转移','CX=CX+1，再判断','直接转移'],a:1,exp:'loop 先把 CX 减 1，若结果不为 0 则按位移转移。'}
+]);
+renderQuiz('quiz-s99',[
+  {q:'为什么位移转移可以做到“位置无关”？',opts:['因为位移是绝对地址','因为位移记录的是相对距离，代码整体移动时相对距离不变','因为 CPU 会自动重定位','因为段地址不变'],a:1,exp:'相对位移不依赖装载地址，只依赖指令间距离。'},
+  {q:'jmp short 超出 -128~+127 范围时，MASM 通常报什么错？',opts:['Syntax error','Division overflow','Jump out of range','Invalid operand'],a:2,exp:'教材 9.10：位移超界报 Jump out of range。'}
+]);
+renderQuiz('quiz-summary',[
+  {q:'下列哪条指令不是按位移进行短转移的？',opts:['jcxz','loop','jmp short','jmp far ptr'],a:3,exp:'jmp far ptr 在指令中直接给出目标 CS:IP，是直接段间转移。'}
+]);
+
+document.getElementById('jmpCalc').onclick=function(){
+  const from=parseInt(document.getElementById('jmpFrom').value,16);
+  const to=parseInt(document.getElementById('jmpTo').value,16);
+  const len=parseInt(document.getElementById('jmpLen').value,10);
+  if([from,to,len].some(Number.isNaN)){document.getElementById('jmpOut').textContent='请输入合法十六进制偏移';return;}
+  const ipAfter=(from+len)&0xFFFF;
+  const disp=(to-ipAfter);
+  const disp8=((disp+0x80)&0xFF)-0x80;
+  const disp16=((disp+0x8000)&0xFFFF)-0x8000;
+  let msg=`jmp 偏移=${hex(from)}，长度=${len}字节\n执行时 IP 已指向下一条：IP=${hex(ipAfter)}\n目标=${hex(to)}\n位移 = 目标 - IP = ${disp} (十进制) = ${hex(disp&0xFFFF)}\n`;
+  if(len===2){msg+=`8位短位移解释为有符号：${disp8} (十进制)\n`; msg+= (disp>=-128 && disp<=127)?'范围检查：OK（-128~127）':'范围检查：越界！应改用 near/far 或调整结构';}
+  else {msg+=`16位近位移解释为有符号：${disp16}\n`; msg+= (disp>=-32768 && disp<=32767)?'范围检查：OK':'范围检查：越界';}
+  document.getElementById('jmpOut').textContent=msg;
+};
+
+(function(){
+  let cx=3,ip=0,steps=0,halt=false;
+  const out=document.getElementById('lpOut'), st=document.getElementById('lpStatus');
+  function render(msg){out.textContent=msg;}
+  function reset(){cx=parseInt(document.getElementById('lpCx').value,10)||0; if(cx<0)cx=0; if(cx>65535)cx=65535; ip=0;steps=0;halt=false; st.textContent='就绪'; render(`初始：CX=${cx}\n程序模型：\n  s: ...\n     dec/处理\n     loop s  （或前面用 jcxz ok）\n提示：loop 执行时先 CX=CX-1，再判断是否为0。`);} 
+  document.getElementById('lpReset').onclick=reset;
+  document.getElementById('lpStep').onclick=function(){ if(halt) return; steps++; if(steps===1){ render(`步骤1：检查 jcxz 条件。CX=${cx} ${cx===0?'==0，跳转到 ok，循环体不执行':'!=0，继续进入循环体'}`); st.textContent=cx===0?'jcxz 跳出':'进入循环'; if(cx===0){halt=true; st.textContent='完成';} return; }
+    const before=cx; cx=(cx-1)&0xFFFF; const jump=cx!==0; render(`步骤${steps}：执行 loop s\n  CX: ${before} -> ${cx} (先减1)\n  判断：CX ${jump?'!= 0，跳回 s':'== 0，顺序执行下一条'}\n  已循环次数：${steps-1}`); st.textContent=jump?'跳回循环':'循环结束'; if(!jump) halt=true;
+  };
+  reset();
+})();
+</script>
+</body>
+</html>

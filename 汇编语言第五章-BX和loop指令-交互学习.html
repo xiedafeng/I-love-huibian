@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第五章 [BX] 和 loop 指令 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+nav a:hover{color:var(--accent-green);background:rgba(74,222,128,.06)}
+nav a.active{color:var(--accent-green);border-left-color:var(--accent-green);background:rgba(74,222,128,.06)}
+.hero{min-height:58vh;display:flex;flex-direction:column;justify-content:center}
+.hero h1{font-family:var(--mono);font-size:38px;margin-bottom:10px}
+.hero h1 .hl{color:var(--accent-green);text-shadow:0 0 14px rgba(74,222,128,.45)}
+.hero .cursor{color:var(--accent-green);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}
+.hero p{color:var(--dim);max-width:660px;margin-bottom:28px;font-size:15.5px}
+.btn{display:inline-block;font-family:var(--mono);font-size:14px;color:var(--accent-green);background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.4);padding:10px 26px;border-radius:6px;text-decoration:none;cursor:pointer}
+.btn:hover{background:rgba(74,222,128,.18)}
+p{margin-bottom:12px;font-size:15px}
+.lead{color:var(--dim);font-size:14.5px}
+code,.r{font-family:var(--mono);color:var(--accent-amber);background:rgba(251,191,36,.08);padding:1px 6px;border-radius:4px;font-size:13.5px}
+.card.cyan{border-left-color:var(--accent-cyan)}
+.card b.key{color:var(--accent-green)}
+.card.amber b.key{color:var(--accent-amber)}
+.card.red b.key{color:var(--accent-red)}
+.card.cyan b.key{color:var(--accent-cyan)}
+.sim-title::before{content:"◆ ";color:var(--accent-cyan)}
+.sim input[type=text],.sim input[type=number]{font-family:var(--mono);background:var(--bg);border:1px solid var(--line);color:var(--accent-green);padding:7px 10px;border-radius:5px;font-size:14px;outline:none}
+.sim input:focus{border-color:var(--accent-green)}
+.hint{color:var(--dim);font-size:12.5px;margin-top:8px}
+.err{color:var(--accent-red);font-size:12.5px;margin-top:8px;display:none}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}
+.table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+.table th,.table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.table th{background:rgba(56,189,248,.08);color:var(--accent-cyan);font-family:var(--mono);font-weight:normal}
+.q-title{font-family:var(--mono);color:var(--accent-cyan);font-size:12.5px;margin-bottom:10px;letter-spacing:1px}
+.q-item{margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed #223040}
+.q-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.q-text{font-size:14.5px;margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;font-family:var(--sans);font-size:14px;color:var(--text);background:#151d27;border:1px solid #263445;padding:7px 10px;border-radius:5px;margin:4px 0;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--accent-cyan);background:#182330}
+.opt.correct{background:rgba(74,222,128,.12);border-color:var(--accent-green);color:var(--accent-green)}
+.opt.wrong{background:rgba(248,113,113,.12);border-color:var(--accent-red);color:var(--accent-red)}
+.opt:disabled{cursor:default;opacity:.95}
+.verdict{font-family:var(--mono);font-size:13px;margin-top:4px;min-height:20px}
+.explain{display:none;color:var(--dim);font-size:13px;margin-top:4px;padding:8px 10px;background:rgba(56,189,248,.05);border-radius:4px}
+.explain.show{display:block}
+.kv span{color:var(--accent-green)}
+.mem-row{display:flex;align-items:center;gap:8px;margin:4px 0;font-family:var(--mono);font-size:13px}
+.mem-addr{color:var(--dim);width:88px}
+.mem-cell{width:52px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid #2a3a4a;border-radius:4px;background:#141c25}
+.mem-cell.active{border-color:var(--accent-green);box-shadow:0 0 8px rgba(74,222,128,.25);color:var(--accent-green)}
+.svg-box{margin:14px 0;background:#0d141d;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto}
+</style>
+</head>
+<body data-next="汇编语言第六章-包含多个段的程序-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM_LEARN</div>
+  <div class="logo-sub">第五章 · [BX] 和 loop 指令</div>
+  <a href="#hero" data-anchor="hero">开始</a>
+  <a href="#s51" data-anchor="s51">5.1 [BX]</a>
+  <a href="#s52" data-anchor="s52">5.2 loop 指令</a>
+  <a href="#s53" data-anchor="s53">5.3 Debug 跟踪 loop</a>
+  <a href="#s54" data-anchor="s54">5.4 Debug 与 masm 差异</a>
+  <a href="#s55" data-anchor="s55">5.5 loop 与 [bx] 联合</a>
+  <a href="#s56" data-anchor="s56">5.6 段前缀</a>
+  <a href="#s57" data-anchor="s57">5.7 安全空间</a>
+  <a href="#s58" data-anchor="s58">5.8 段前缀的使用</a>
+  <a href="#lab" data-anchor="lab">实验4</a>
+  <a href="#summary" data-anchor="summary">本章小结</a>
+  <div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)">
+    <div style="margin-bottom:6px">章节跳转</div>
+    <a href="汇编语言第四章-第一个程序-交互学习.html" style="padding-left:0;border-left:none">← 第四章 第一个程序</a>
+    <a href="汇编语言第三章-寄存器内存访问-交互学习.html" style="padding-left:0;border-left:none">第三章 内存访问</a>
+  </div>
+</nav>
+<main>
+<section id="hero" class="hero">
+  <h1><span class="hl">&gt;</span> [BX] 与 loop<span class="cursor">_</span></h1>
+  <p>第五章解决两个关键问题：如何让偏移地址“动起来”，从而遍历连续内存单元；以及如何让一段代码重复执行。<code>[BX]</code> 提供可变偏移，<code>loop</code> 提供计数循环，二者结合就是汇编里最常见的遍历模式。</p>
+  <a class="btn" href="#s51">开始学习</a>
+</section>
+
+<section id="s51">
+  <h2 class="sec"><span class="num">5.1</span>[BX]</h2>
+  <p>看一个内存单元时，<code>[0]</code> 表示偏移地址为 0。那如果想让偏移地址变化呢？可以把偏移地址放在 BX 中，用 <code>[bx]</code> 表示。</p>
+  <div class="card"><b class="key">含义：</b><code>mov ax,[bx]</code> 等价于把 <code>(ax) = ((ds)*16 + (bx))</code> 处的字送入 AX。偏移地址在 BX 中，段地址默认在 DS 中。</div>
+  <div class="card amber"><b class="key">为什么重要：</b><code>[0]</code> 是固定偏移，<code>[bx]</code> 是可变偏移。只要在循环里 <code>inc bx</code>，就能依次访问连续内存单元。</div>
+  <div class="svg-box">
+    <svg viewBox="0 0 760 140" width="100%" role="img" aria-label="BX作为偏移地址">
+      <rect x="40" y="35" width="120" height="50" rx="8" fill="#111820" stroke="#fbbf24"/><text x="100" y="58" text-anchor="middle" fill="#fbbf24" font-family="Consolas">BX=0003H</text><text x="100" y="74" text-anchor="middle" fill="#6b7d8c" font-size="11">偏移地址</text>
+      <rect x="240" y="35" width="120" height="50" rx="8" fill="#111820" stroke="#38bdf8"/><text x="300" y="58" text-anchor="middle" fill="#38bdf8" font-family="Consolas">DS=2000H</text><text x="300" y="74" text-anchor="middle" fill="#6b7d8c" font-size="11">段地址</text>
+      <text x="200" y="64" text-anchor="middle" fill="#6b7d8c" font-size="20">+</text>
+      <text x="390" y="64" text-anchor="middle" fill="#4ade80" font-size="20">→</text>
+      <rect x="430" y="35" width="250" height="50" rx="8" fill="#111820" stroke="#4ade80"/><text x="555" y="58" text-anchor="middle" fill="#4ade80" font-family="Consolas">物理地址 20003H</text><text x="555" y="74" text-anchor="middle" fill="#6b7d8c" font-size="11">mov ax,[bx] 访问此处</text>
+    </svg>
+  </div>
+  <div class="quiz" id="quiz-s51"></div>
+</section>
+
+<section id="s52">
+  <h2 class="sec"><span class="num">5.2</span>loop 指令</h2>
+  <p><code>loop</code> 指令的格式是 <code>loop 标号</code>。CPU 执行 loop 指令时，要进行两步操作：</p>
+  <div class="card"><b class="key">loop 执行过程：</b><br>① <code>(CX) = (CX) - 1</code><br>② 判断 CX 中的值，不为零则转至标号处执行程序；如果为零则向下执行。</div>
+  <div class="img-box">
+    <img src="images/commons-while-loop.svg" alt="While 循环流程图（Wikimedia Commons）" style="max-width:320px;background:#fff">
+    <div class="cap">补充图：通用循环流程（While loop）。来源：Wikimedia Commons，P. Kemp，<a href="https://commons.wikimedia.org/wiki/File:While-loop-diagram.svg" target="_blank" rel="noopener">File:While-loop-diagram.svg</a>，CC0 1.0。8086 的 <code>loop</code> 是“先减 CX 再判断跳转”的计数循环，与此图逻辑相近但细节不同。</div>
+  </div>
+  <p>通常我们用 CX 存放循环次数。要循环 N 次，就把 N 送入 CX。</p>
+  <pre class="code">assume cs:code
+code segment
+start:  mov ax,2
+        mov cx,11      ; 循环 11 次
+    s:  add ax,ax      ; 2*2*... = 2^12
+        loop s
+
+        mov ax,4c00H
+        int 21H
+code ends
+end start</pre>
+
+  <div class="sim" id="sim-loop">
+    <div class="sim-title">loop 循环执行模拟器</div>
+    <p class="lead">观察 CX 如何递减、loop 如何跳回标号 s。这个例子计算 2^12。</p>
+    <div style="margin:8px 0">
+      <button id="loopStep">单步</button>
+      <button id="loopRun">自动运行</button>
+      <button id="loopReset">重置</button>
+      <span class="mono" style="color:var(--dim);font-size:13px" id="loopStatus">就绪</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="kv">AX = <span id="loopAx">0002H</span></div>
+        <div class="kv">CX = <span id="loopCx">000BH (11)</span></div>
+        <div class="kv">当前行：<span id="loopLine">mov ax,2</span></div>
+        <div class="kv">循环已执行 add 次数：<span id="loopCount">0</span></div>
+      </div>
+      <div class="term" id="loopLog" style="min-height:140px">点击单步开始。</div>
+    </div>
+  </div>
+  <div class="quiz" id="quiz-s52"></div>
+</section><section id="s53">
+  <h2 class="sec"><span class="num">5.3</span>在 Debug 中跟踪用 loop 指令实现的循环程序</h2>
+  <p>用 <code>T</code> 单步执行 loop 时，每次循环都会跳回标号，观察很繁琐。Debug 提供了更合适的命令：</p>
+  <div class="grid2">
+    <div class="card"><b class="key">P 命令：</b>遇到 <code>loop</code>、<code>int</code>、<code>call</code> 等指令时，P 会自动重复执行直到循环结束/指令完成，适合“跳过循环细节”。</div>
+    <div class="card"><b class="key">G 命令：</b><code>g 0016</code> 可直接运行到指定偏移地址处，适合跳到循环后面的指令。</div>
+  </div>
+  <div class="card amber"><b class="key">实践建议：</b>先 T 单步观察前几次循环确认逻辑正确，再用 P 或 G 快速跳过剩余循环。</div>
+  <div class="quiz" id="quiz-s53"></div>
+</section>
+
+<section id="s54">
+  <h2 class="sec"><span class="num">5.4</span>Debug 和汇编编译器 masm 对指令的不同处理</h2>
+  <p>这是一个非常重要的坑：同一条 <code>mov ax,[0]</code>，在 Debug 的 A 命令和 masm 源程序中含义不同。</p>
+  <table class="table">
+    <tr><th>写法</th><th>Debug A 命令</th><th>masm 源程序</th></tr>
+    <tr><td><code>mov ax,[0]</code></td><td>访问 DS:0 内存单元（偏移0）</td><td><strong>当作 mov ax,0（立即数）！</strong></td></tr>
+    <tr><td><code>mov ax,ds:[0]</code></td><td>访问内存单元</td><td>访问内存单元（推荐写法）</td></tr>
+    <tr><td><code>mov bx,0; mov ax,[bx]</code></td><td>访问内存单元</td><td>访问内存单元</td></tr>
+  </table>
+  <div class="card red"><b class="key">结论：</b>在源程序中访问内存单元时，显式写 <code>ds:[0]</code> / <code>[bx]</code> / <code>[si]</code> 等，避免被 masm 误当成立即数。</div>
+  <div class="quiz" id="quiz-s54"></div>
+</section>
+
+<section id="s55">
+  <h2 class="sec"><span class="num">5.5</span>loop 和 [bx] 的联合应用</h2>
+  <p>典型任务：计算 <code>FFFF:0 ~ FFFF:B</code> 单元中的数据和，结果存入 DX。这里需要循环 12 次，每次读一个字节并累加。</p>
+  <pre class="code">assume cs:code
+code segment
+start:  mov ax,0FFFFH
+        mov ds,ax
+        mov bx,0        ; 偏移从 0 开始
+        mov dx,0        ; 累加器清零
+        mov cx,12       ; 12 个字节
+
+    s:  mov al,[bx]     ; 读取 DS:BX
+        mov ah,0        ; 扩展为 16 位
+        add dx,ax       ; 累加
+        inc bx          ; 偏移+1
+        loop s
+
+        mov ax,4C00H
+        int 21H
+code ends
+end start</pre>
+
+  <div class="sim" id="sim-bxloop">
+    <div class="sim-title">[BX]+loop 内存遍历模拟器</div>
+    <p class="lead">模拟访问 FFFF:0~FFFF:B 的 12 个字节并累加。点击单步观察 BX、AL、DX 的变化。</p>
+    <div style="margin:8px 0">
+      <button id="blStep">单步</button>
+      <button id="blReset">重置</button>
+      <span class="mono" style="color:var(--dim);font-size:13px" id="blStatus">就绪</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="kv">BX = <span id="blBx">0000H</span> &nbsp; CX = <span id="blCx">000CH</span></div>
+        <div class="kv">AL = <span id="blAl">00H</span> &nbsp; AX = <span id="blAx">0000H</span></div>
+        <div class="kv">DX(累加和) = <span id="blDx">0000H</span></div>
+        <div class="kv">当前：<span id="blCur">准备读取 DS:BX</span></div>
+      </div>
+      <div id="blMem"></div>
+    </div>
+  </div>
+  <div class="quiz" id="quiz-s55"></div>
+</section>
+
+<section id="s56">
+  <h2 class="sec"><span class="num">5.6</span>段前缀</h2>
+  <p>指令 <code>mov ax,[bx]</code> 中，内存单元的偏移地址由 BX 给出，段地址默认在 DS 中。我们可以在访问内存单元的指令中显式给出段地址所在的段寄存器，这就是<strong>段前缀</strong>。</p>
+  <pre class="code">mov ax,ds:[bx]   ; 段地址在 DS
+mov ax,cs:[bx]   ; 段地址在 CS
+mov ax,ss:[bx]   ; 段地址在 SS
+mov ax,es:[bx]   ; 段地址在 ES</pre>
+  <div class="card cyan"><b class="key">作用：</b>段前缀只对当前一条指令生效，让你可以灵活地从不同段读取/写入内存。</div>
+  <div class="quiz" id="quiz-s56"></div>
+</section>
+
+<section id="s57">
+  <h2 class="sec"><span class="num">5.7</span>一段安全的空间</h2>
+  <p>在 8086 模式下，任意写一段内存是危险的，因为那段空间可能存放着重要的系统数据或代码。</p>
+  <div class="card"><b class="key">经验结论：</b>在一般的 PC 机中，DOS 方式下，<code>0:200 ~ 0:2FF</code>（256 字节）的空间是安全的，通常不会被 DOS 和其他合法程序使用。</div>
+  <div class="card red"><b class="key">注意：</b>这只是 DOS/实模式学习环境下的经验约定，不是通用规则。写其他未知内存可能破坏中断向量表、系统数据等。</div>
+  <div class="quiz" id="quiz-s57"></div>
+</section>
+
+<section id="s58">
+  <h2 class="sec"><span class="num">5.8</span>段前缀的使用</h2>
+  <p>将内存 <code>FFFF:0~FFFF:B</code> 单元中的数据复制到 <code>0:200~0:20B</code> 单元中。源和目的在不同段，可以用 DS 指向源段、ES 指向目的段。</p>
+  <pre class="code">mov ax,0FFFFH
+mov ds,ax          ; DS 指向源段
+mov ax,0020H
+mov es,ax          ; ES 指向目的段 0020H*16=00200H
+mov bx,0
+mov cx,12
+s: mov dl,[bx]       ; 从 DS:BX 读
+   mov es:[bx],dl    ; 写到 ES:BX
+   inc bx
+   loop s</pre>
+  <div class="card amber"><b class="key">要点：</b><code>[bx]</code> 默认访问 DS；写目的段时用 <code>es:[bx]</code> 显式指定 ES。这样一条循环就能完成跨段复制。</div>
+  <div class="quiz" id="quiz-s58"></div>
+</section>
+
+<section id="lab">
+  <h2 class="sec"><span class="num">实验4</span>[BX] 和 loop 的使用</h2>
+  <div class="card">
+    <b class="key">实验任务（1）：</b>编程，将内存 0:200~0:23F 依次传送数据 0~63（3FH）。
+    <details><summary>参考思路</summary><div class="answer">用 BX 做偏移和数据源：<code>mov ax,0020H; mov ds,ax; mov bx,0; mov cx,64; s: mov [bx],bl; inc bx; loop s</code>（注意 bl 低8位正好0-3FH）。</div></details>
+  </div>
+  <div class="card">
+    <b class="key">实验任务（2）：</b>将“mov ax,4c00H”之前的指令复制到 0:200 处。
+    <details><summary>参考思路</summary><div class="answer">用 <code>mov ax,cs</code> 设置源段 DS，用 0020H 设置目的段 ES，用 CX 控制复制字节数，用 <code>mov al,[bx]; mov es:[bx],al</code> 循环复制。</div></details>
+  </div>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速览</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">[BX]：</b>偏移地址可变，默认段地址在 DS。适合遍历连续内存。</div>
+    <div class="card"><b class="key">loop：</b>CX=CX-1；若 CX≠0 跳转到标号，否则继续。先减后判。</div>
+    <div class="card"><b class="key">Debug vs masm：</b>源程序里 <code>mov ax,[0]</code> 可能被当立即数；用 <code>ds:[0]</code> 或 <code>[bx]</code> 明确内存访问。</div>
+    <div class="card"><b class="key">段前缀：</b><code>ds:/es:/ss:/cs:</code> 临时指定本条指令的段寄存器。</div>
+    <div class="card"><b class="key">安全空间：</b>DOS 下 0:200~0:2FF 常作为实验安全空间。</div>
+    <div class="card red"><b class="key">组合模式：</b>DS 指源、ES 指目的、BX 做偏移、CX 做计数、loop 循环——经典内存遍历/复制模式。</div>
+  </div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第五章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px">图片来源：Wikimedia Commons <a href="https://commons.wikimedia.org/wiki/File:While-loop-diagram.svg" target="_blank" rel="noopener">While-loop-diagram.svg</a>（P. Kemp，CC0 1.0）；其余为内联 SVG 自绘。</p>
+  
+  <p style="margin-top:8px"><a href="汇编语言第四章-第一个程序-交互学习.html">← 第四章</a> · <a href="汇编语言第六章-包含多个段的程序-交互学习.html">第六章 →</a></p>
+</footer>
+</main><script src="common.js"></script>
+<script>
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toHex(n,w){var s=(n>>>0).toString(16).toUpperCase(); return ('00000000'+s).slice(-w);} 
+/* Loop sim */
+(function(){
+  var ax,cx,phase,count,log,timer;
+  function reset(){ ax=2; cx=11; phase='init'; count=0; log=['准备执行：mov ax,2; mov cx,11; s: add ax,ax; loop s']; if(timer){clearInterval(timer);timer=null;} render('就绪'); }
+  function render(status){
+    document.getElementById('loopAx').textContent=toHex(ax,4)+'H ('+ax+')';
+    document.getElementById('loopCx').textContent=toHex(cx,4)+'H ('+cx+')';
+    document.getElementById('loopCount').textContent=count;
+    document.getElementById('loopStatus').textContent=status;
+    var line=phase==='init'?'mov ax,2 / mov cx,11':phase==='add'?'add ax,ax':phase==='loop'?'loop s':phase==='done'?'程序继续向下':'-';
+    document.getElementById('loopLine').textContent=line;
+    document.getElementById('loopLog').textContent=log.slice(-12).join('\n');
+  }
+  function step(){
+    if(phase==='init'){ log.push('初始化：AX=0002H, CX=000BH'); phase='add'; render('已初始化'); return; }
+    if(phase==='add'){ ax=(ax*2)&0xFFFF; count++; log.push('add ax,ax -> AX='+toHex(ax,4)+'H'); phase='loop'; render('执行 add'); return; }
+    if(phase==='loop'){ cx=(cx-1)&0xFFFF; if(cx!==0){ log.push('loop s: CX=CX-1='+toHex(cx,4)+'H ≠ 0，跳回 s'); phase='add'; } else { log.push('loop s: CX=CX-1=0000H，退出循环'); phase='done'; } render(phase==='done'?'循环结束':'跳转'); return; }
+    if(phase==='done'){ if(timer){clearInterval(timer);timer=null;} render('已完成，共执行 add '+count+' 次，AX='+toHex(ax,4)+'H'); }
+  }
+  document.getElementById('loopStep').addEventListener('click',step);
+  document.getElementById('loopRun').addEventListener('click',function(){ if(timer){clearInterval(timer);timer=null; render('已暂停'); return;} timer=setInterval(function(){ if(phase==='done'){clearInterval(timer);timer=null; render('完成'); return;} step(); }, 350); });
+  document.getElementById('loopReset').addEventListener('click',reset);
+  reset();
+})();
+
+/* BX+loop sim */
+(function(){
+  var data=[0x12,0x34,0x56,0x78,0x9A,0xBC,0xDE,0xF0,0x11,0x22,0x33,0x44];
+  var bx,cx,al,ah,dx,phase,idx;
+  function reset(){ bx=0; cx=12; al=0; ah=0; dx=0; phase='read'; idx=0; render('就绪'); }
+  function render(status){
+    document.getElementById('blBx').textContent=toHex(bx,4)+'H';
+    document.getElementById('blCx').textContent=toHex(cx,4)+'H';
+    document.getElementById('blAl').textContent=toHex(al,2)+'H';
+    document.getElementById('blAx').textContent=toHex((ah<<8)|al,4)+'H';
+    document.getElementById('blDx').textContent=toHex(dx,4)+'H';
+    document.getElementById('blStatus').textContent=status;
+    var cur = idx>=12 ? '已完成' : (phase==='read'?'读取 [bx]='+toHex(data[idx],2)+'H':phase==='add'?'add dx,ax':'inc bx / loop');
+    document.getElementById('blCur').textContent=cur;
+    var mem=''; for(var i=0;i<12;i++){ mem+='<div class="mem-row"><div class="mem-addr">FFFF:'+toHex(i,4)+'</div><div class="mem-cell'+(i===idx && idx<12?' active':'')+'">'+toHex(data[i],2)+'H</div></div>'; }
+    document.getElementById('blMem').innerHTML=mem;
+  }
+  function step(){
+    if(idx>=12){ render('完成，DX='+toHex(dx,4)+'H'); return; }
+    if(phase==='read'){ al=data[idx]; ah=0; phase='add'; render('读取字节'); return; }
+    if(phase==='add'){ dx=(dx+((ah<<8)|al))&0xFFFF; phase='inc'; render('累加到 DX'); return; }
+    if(phase==='inc'){ bx=(bx+1)&0xFFFF; cx=(cx-1)&0xFFFF; idx++; phase='read'; render(cx===0?'循环结束':'inc bx, loop s'); }
+  }
+  document.getElementById('blStep').addEventListener('click',step);
+  document.getElementById('blReset').addEventListener('click',reset);
+  reset();
+})();
+
+var QUIZ={
+  'quiz-s51':[
+    {q:'[bx] 中的 bx 提供的是？', options:['段地址','偏移地址','物理地址','数据值'], answer:1, explain:'[bx] 表示偏移地址在 BX 中，段地址默认在 DS 中。'},
+    {q:'mov ax,[bx] 的默认段寄存器是？', options:['CS','SS','DS','ES'], answer:2, explain:'未显式给出段前缀时，[bx] 默认使用 DS。'},
+    {q:'相比 [0]，[bx] 的主要优势是？', options:['速度更快','偏移地址可变，便于循环遍历','不需要段地址','只能读不能写'], answer:1, explain:'[bx] 的偏移地址在寄存器中，可通过 inc bx 等方式改变。'}
+  ],
+  'quiz-s52':[
+    {q:'loop 指令执行时，第一步是？', options:['判断 CX 是否为0','CX = CX - 1','跳转到标号','IP = IP + 1'], answer:1, explain:'loop 先将 CX 减 1，再判断是否为 0。'},
+    {q:'若要循环 20 次，CX 应初始化为？', options:['19','20','21','0'], answer:1, explain:'循环 N 次，CX 初值设为 N；loop 是先减后判。'},
+    {q:'loop s 中的 s 通常是？', options:['段寄存器','标号，表示跳转目标','立即数','中断号'], answer:1, explain:'s 是标号，标识循环体起始位置。'}
+  ],
+  'quiz-s53':[
+    {q:'在 Debug 中想快速跳过整个 loop 循环，常用？', options:['T','P 或 G','R','Q'], answer:1, explain:'P 可整体执行 loop，G 可运行到指定地址。'},
+    {q:'G 0016 的含义是？', options:['显示0016H单元','从当前执行到偏移0016H处','设置CX=0016H','跳到段0016H'], answer:1, explain:'G 命令可指定运行到某个地址停止。'}
+  ],
+  'quiz-s54':[
+    {q:'在 masm 源程序中，mov ax,[0] 通常会被当作？', options:['访问 DS:0 内存','mov ax,0 立即数','非法指令','访问 CS:0'], answer:1, explain:'这是 masm 与 Debug 的差异：源程序里 [0] 易被解释为立即数 0。'},
+    {q:'在源程序中要明确访问 DS:0，推荐写法是？', options:['mov ax,0','mov ax,[0]','mov ax,ds:[0]','mov ds,[0]'], answer:2, explain:'显式写段前缀 ds:[0] 可以避免歧义。'}
+  ],
+  'quiz-s55':[
+    {q:'用 [bx]+loop 遍历字节数组时，通常每轮循环需要？', options:['inc bx 和 loop','只 loop','只 inc bx','dec cx 两次'], answer:0, explain:'inc bx 移动偏移，loop 负责计数与跳转。'},
+    {q:'计算 FFFF:0~FFFF:B 共几个字节？', options:['11','12','13','16'], answer:1, explain:'从 0 到 B（十进制11）共 12 个字节。'}
+  ],
+  'quiz-s56':[
+    {q:'段前缀 ds: 的作用是？', options:['永久修改 DS','仅对当前指令指定访问段为 DS','修改 CS','修改 IP'], answer:1, explain:'段前缀只对当前指令有效。'},
+    {q:'mov ax,es:[bx] 表示？', options:['从 DS:BX 读','从 ES:BX 读','向 ES:BX 写','从 CS:BX 读'], answer:1, explain:'段前缀 es: 指定段地址来自 ES，偏移来自 BX。'}
+  ],
+  'quiz-s57':[
+    {q:'DOS 实模式下常被认为安全的实验空间是？', options:['0:0~0:FF','0:200~0:2FF','FFFF:0~FFFF:FF','任意空间'], answer:1, explain:'教材指出 0:200~0:2FF 一般是安全的。'},
+    {q:'随意向未知内存写数据的风险是？', options:['没有风险','可能破坏系统数据/代码','CPU会自动阻止','只会变慢'], answer:1, explain:'未知内存可能被系统使用，随意写入可能导致错误。'}
+  ],
+  'quiz-s58':[
+    {q:'跨段复制时，常用 DS 和 ES 分别表示？', options:['都表示目的','DS 源段，ES 目的段','DS 目的段，ES 源段','CS 和 IP'], answer:1, explain:'典型模式：DS 指向源，ES 指向目的，配合 [bx]/es:[bx]。'},
+    {q:'mov es:[bx],dl 中数据写入的段地址来自？', options:['DS','ES','CS','SS'], answer:1, explain:'段前缀 es: 明确指定写入段为 ES。'}
+  ]
+};
+
+Object.keys(QUIZ).forEach(function(k){renderQuiz(k,QUIZ[k]);});
+(function(){
+  var links=document.querySelectorAll('nav a[data-anchor]');
+  var obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle('active',a.getAttribute('data-anchor')===e.target.id);});}});},{rootMargin:'-30% 0px -60% 0px'});
+  document.querySelectorAll('section[id]').forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>

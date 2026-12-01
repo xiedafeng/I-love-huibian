@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第一章 基础知识 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+nav a:hover{color:var(--accent-green);background:rgba(74,222,128,.06)}
+nav a.active{color:var(--accent-green);border-left-color:var(--accent-green);background:rgba(74,222,128,.06)}
+.hero{min-height:58vh;display:flex;flex-direction:column;justify-content:center}
+.hero h1{font-family:var(--mono);font-size:38px;margin-bottom:10px}
+.hero h1 .hl{color:var(--accent-green);text-shadow:0 0 14px rgba(74,222,128,.45)}
+.hero .cursor{color:var(--accent-green);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}
+.hero p{color:var(--dim);max-width:660px;margin-bottom:28px;font-size:15.5px}
+.btn{display:inline-block;font-family:var(--mono);font-size:14px;color:var(--accent-green);background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.4);padding:10px 26px;border-radius:6px;text-decoration:none;cursor:pointer;transition:all .15s}
+.btn:hover{background:rgba(74,222,128,.18);box-shadow:0 0 12px rgba(74,222,128,.25)}
+p{margin-bottom:12px;font-size:15px}
+.lead{color:var(--dim);font-size:14.5px}
+code,.r{font-family:var(--mono);color:var(--accent-amber);background:rgba(251,191,36,.08);padding:1px 6px;border-radius:4px;font-size:13.5px}
+.card.cyan{border-left-color:var(--accent-cyan)}
+.card b.key{color:var(--accent-green)}
+.card.amber b.key{color:var(--accent-amber)}
+.card.red b.key{color:var(--accent-red)}
+.card.cyan b.key{color:var(--accent-cyan)}
+.sim-title::before{content:"◆ ";color:var(--accent-cyan)}
+.sim input[type=text],.sim input[type=number],.sim select{font-family:var(--mono);background:var(--bg);border:1px solid var(--line);color:var(--accent-green);padding:7px 10px;border-radius:5px;font-size:14px;outline:none}
+.sim input:focus,.sim select:focus{border-color:var(--accent-green)}
+.hint{color:var(--dim);font-size:12.5px;margin-top:8px}
+.err{color:var(--accent-red);font-size:12.5px;margin-top:8px;display:none}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}
+.table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+.table th,.table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.table th{background:rgba(56,189,248,.08);color:var(--accent-cyan);font-family:var(--mono);font-weight:normal}
+.q-title{font-family:var(--mono);color:var(--accent-cyan);font-size:12.5px;margin-bottom:10px;letter-spacing:1px}
+.q-item{margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed #223040}
+.q-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.q-text{font-size:14.5px;margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;font-family:var(--sans);font-size:14px;color:var(--text);background:#151d27;border:1px solid #263445;padding:7px 10px;border-radius:5px;margin:4px 0;cursor:pointer;transition:all .12s}
+.opt:hover:not(:disabled){border-color:var(--accent-cyan);background:#182330}
+.opt.correct{background:rgba(74,222,128,.12);border-color:var(--accent-green);color:var(--accent-green)}
+.opt.wrong{background:rgba(248,113,113,.12);border-color:var(--accent-red);color:var(--accent-red)}
+.opt:disabled{cursor:default;opacity:.95}
+.verdict{font-family:var(--mono);font-size:13px;margin-top:4px;min-height:20px}
+.explain{display:none;color:var(--dim);font-size:13px;margin-top:4px;padding:8px 10px;background:rgba(56,189,248,.05);border-radius:4px}
+.explain.show{display:block}
+.kv span{color:var(--accent-green)}
+.svg-box{margin:14px 0;background:#0d141d;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto}
+.img-box{margin:14px 0;text-align:center}
+.img-box img{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.img-box .cap{color:var(--dim);font-size:12.5px;margin-top:6px}
+.bar-wrap{background:#141c25;border:1px solid #2a3a4a;border-radius:6px;height:28px;position:relative;overflow:hidden;margin:8px 0}
+.bar-fill{height:100%;background:linear-gradient(90deg,rgba(74,222,128,.25),rgba(74,222,128,.55));transition:width .3s}
+.bar-label{position:absolute;left:10px;top:3px;font-family:var(--mono);font-size:12px;color:var(--text)}
+.addr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}
+.addr-cell{background:#141c25;border:1px solid #2a3a4a;border-radius:6px;padding:10px;font-family:var(--mono);font-size:12px}
+.addr-cell .a{color:var(--accent-amber)}
+.addr-cell .n{color:var(--dim);font-size:11px;margin-top:4px}
+</style>
+</head>
+<body data-next="汇编语言第二章-寄存器-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM_LEARN</div>
+  <div class="logo-sub">第一章 · 基础知识</div>
+  <a href="#hero" data-anchor="hero">开始</a>
+  <a href="#s11" data-anchor="s11">1.1 机器语言</a>
+  <a href="#s12" data-anchor="s12">1.2 汇编语言的产生</a>
+  <a href="#s13" data-anchor="s13">1.3 汇编语言的组成</a>
+  <a href="#s14" data-anchor="s14">1.4-1.6 存储器与存储单元</a>
+  <a href="#s17" data-anchor="s17">1.7 CPU 读写</a>
+  <a href="#s18" data-anchor="s18">1.8 地址总线</a>
+  <a href="#s19" data-anchor="s19">1.9 数据总线</a>
+  <a href="#s110" data-anchor="s110">1.10 控制总线</a>
+  <a href="#s111" data-anchor="s111">1.11-1.15 内存地址空间</a>
+  <a href="#detect" data-anchor="detect">检测点 1.1</a>
+  <a href="#summary" data-anchor="summary">本章小结</a>
+  <div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)">
+    <div style="margin-bottom:6px">章节跳转</div>
+    <a href="汇编语言第二章-寄存器-交互学习.html" style="padding-left:0;border-left:none">第二章 寄存器 →</a>
+  </div>
+</nav>
+<main>
+<section id="hero" class="hero">
+  <h1><span class="hl">&gt;</span> 基础知识<span class="cursor">_</span></h1>
+  <p>汇编语言的学习从“机器怎么工作”开始。第一章不急着写复杂程序，而是建立底层直觉：机器指令是什么、存储器如何编号、CPU 通过三类总线与外部交换信息，以及为什么 CPU 看到的是一个统一的内存地址空间。</p>
+  <a class="btn" href="#s11">开始学习</a>
+</section>
+
+<section id="s11">
+  <h2 class="sec"><span class="num">1.1</span>机器语言</h2>
+  <p>机器语言是<strong>机器指令的集合</strong>。机器指令是一列二进制数字，计算机将其转为高低电平，驱动电子器件工作。</p>
+  <div class="card"><b class="key">例：</b>一条把寄存器 BX 的内容送到 AX 的机器指令可能是 <code>1000100111011000</code>。写程序时直接使用这样的 0/1 串，非常难读、难写、难改。</div>
+  <div class="card amber"><b class="key">核心问题：</b>机器能直接理解 0/1，但人不擅长。汇编语言正是为了解决这个矛盾而产生。</div>
+  <div class="quiz" id="quiz-s11"></div>
+</section>
+
+<section id="s12">
+  <h2 class="sec"><span class="num">1.2</span>汇编语言的产生</h2>
+  <p>汇编语言的主体是<strong>汇编指令</strong>。汇编指令和机器指令的差别在于表示方法：汇编指令是机器指令便于记忆的书写格式，二者<strong>一一对应</strong>。</p>
+  <div class="svg-box">
+    <svg viewBox="0 0 760 120" width="100%" role="img" aria-label="汇编语言到机器码的转换">
+      <defs><marker id="a1" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#4ade80"/></marker></defs>
+      <rect x="30" y="30" width="170" height="50" rx="8" fill="#111820" stroke="#38bdf8"/><text x="115" y="60" text-anchor="middle" fill="#38bdf8" font-family="Consolas" font-size="14">mov ax,bx</text>
+      <line x1="210" y1="55" x2="300" y2="55" stroke="#4ade80" stroke-width="2" marker-end="url(#a1)"/><text x="255" y="45" text-anchor="middle" fill="#6b7d8c" font-size="12">编译器</text>
+      <rect x="310" y="30" width="190" height="50" rx="8" fill="#111820" stroke="#fbbf24"/><text x="405" y="60" text-anchor="middle" fill="#fbbf24" font-family="Consolas" font-size="14">1000100111011000</text>
+      <line x1="510" y1="55" x2="600" y2="55" stroke="#4ade80" stroke-width="2" marker-end="url(#a1)"/><text x="555" y="45" text-anchor="middle" fill="#6b7d8c" font-size="12">CPU 执行</text>
+      <rect x="610" y="30" width="120" height="50" rx="8" fill="#111820" stroke="#4ade80"/><text x="670" y="60" text-anchor="middle" fill="#4ade80" font-size="13">完成操作</text>
+    </svg>
+  </div>
+  <div class="quiz" id="quiz-s12"></div>
+</section>
+
+<section id="s13">
+  <h2 class="sec"><span class="num">1.3</span>汇编语言的组成</h2>
+  <table class="table">
+    <tr><th>组成</th><th>说明</th><th>例子</th></tr>
+    <tr><td>汇编指令</td><td>有对应机器码，CPU 最终执行，是核心</td><td><code>mov ax,bx</code>、<code>add ax,8</code></td></tr>
+    <tr><td>伪指令</td><td>没有对应机器码，由编译器执行</td><td><code>db</code>、<code>segment</code>、<code>ends</code>、<code>end</code></td></tr>
+    <tr><td>其他符号</td><td>由编译器识别，无对应机器码</td><td><code>+ - * /</code> 等</td></tr>
+  </table>
+  <div class="card cyan"><b class="key">记忆点：</b>汇编语言 ≠ 只有汇编指令。伪指令和符号帮助编译器正确翻译程序，但它们本身不会变成 CPU 执行的机器指令。</div>
+  <div class="quiz" id="quiz-s13"></div>
+</section><section id="s14">
+  <h2 class="sec"><span class="num">1.4-1.6</span>存储器、指令和数据、存储单元</h2>
+  <p>CPU 是计算机的核心部件，它控制整个计算机的运作并进行运算。要让 CPU 工作，必须向它提供<strong>指令</strong>和<strong>数据</strong>。指令和数据存放在存储器中，也就是我们常说的内存。</p>
+  <div class="grid2">
+    <div class="card"><b class="key">指令和数据：</b>在内存或磁盘上，指令和数据都是二进制信息，没有任何区别。CPU 只有在工作时才把某些信息看作指令，某些信息看作数据。<br><span style="color:var(--dim)">同一个二进制串，在不同上下文可能是指令，也可能是数据。</span></div>
+    <div class="card amber"><b class="key">存储单元：</b>存储器被划分为若干存储单元，每个单元从 0 开始顺序编号。一个存储单元存储 <strong>1 Byte = 8 bit</strong>。微机存储器的容量以字节为最小单位计算。</div>
+  </div>
+  <div class="addr-grid">
+    <div class="addr-cell"><div class="a">00000H</div><div class="n">第 1 个单元</div></div>
+    <div class="addr-cell"><div class="a">00001H</div><div class="n">第 2 个单元</div></div>
+    <div class="addr-cell"><div class="a">00002H</div><div class="n">第 3 个单元</div></div>
+    <div class="addr-cell"><div class="a">...</div><div class="n">顺序编号</div></div>
+    <div class="addr-cell"><div class="a">FFFFFH</div><div class="n">1MB 空间最后一个单元</div></div>
+  </div>
+  <div class="card cyan"><b class="key">容量单位：</b>1KB = 1024B，1MB = 1024KB，1GB = 1024MB。注意是 2 的幂，不是 1000。</div>
+  <div class="quiz" id="quiz-s14"></div>
+</section>
+
+<section id="s17">
+  <h2 class="sec"><span class="num">1.7</span>CPU 对存储器的读写</h2>
+  <p>CPU 要想进行数据读写，必须和外部器件进行三类信息交互：</p>
+  <table class="table">
+    <tr><th>信息类型</th><th>含义</th><th>通过什么传送</th></tr>
+    <tr><td>地址信息</td><td>要读/写哪个存储单元</td><td><code>地址总线</code></td></tr>
+    <tr><td>控制信息</td><td>读还是写？选中哪个器件？</td><td><code>控制总线</code></td></tr>
+    <tr><td>数据信息</td><td>读出的数据 / 要写入的数据</td><td><code>数据总线</code></td></tr>
+  </table>
+  <div class="svg-box">
+    <svg viewBox="0 0 760 210" width="100%" role="img" aria-label="CPU通过三类总线访问内存">
+      <defs><marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#6b7d8c"/></marker></defs>
+      <rect x="40" y="60" width="140" height="90" rx="10" fill="#111820" stroke="#4ade80"/><text x="110" y="100" text-anchor="middle" fill="#4ade80" font-family="Consolas" font-size="16">CPU</text><text x="110" y="125" text-anchor="middle" fill="#6b7d8c" font-size="12">运算/控制</text>
+      <rect x="560" y="50" width="160" height="110" rx="10" fill="#111820" stroke="#38bdf8"/><text x="640" y="95" text-anchor="middle" fill="#38bdf8" font-family="Consolas" font-size="16">Memory</text><text x="640" y="120" text-anchor="middle" fill="#6b7d8c" font-size="12">存储单元 0,1,2...</text>
+      <line x1="180" y1="80" x2="550" y2="80" stroke="#fbbf24" stroke-width="2" marker-end="url(#arr)"/><text x="365" y="72" text-anchor="middle" fill="#fbbf24" font-size="12" font-family="Consolas">地址总线（地址信息）</text>
+      <line x1="180" y1="105" x2="550" y2="105" stroke="#f87171" stroke-width="2"/><polygon points="550,105 541,102 541,108" fill="#f87171"/><polygon points="180,105 189,102 189,108" fill="#f87171"/><text x="365" y="97" text-anchor="middle" fill="#f87171" font-size="12" font-family="Consolas">控制总线（读/写命令）</text>
+      <line x1="550" y1="130" x2="190" y2="130" stroke="#4ade80" stroke-width="2" marker-end="url(#arr)"/><text x="365" y="145" text-anchor="middle" fill="#4ade80" font-size="12" font-family="Consolas">数据总线（数据）</text>
+    </svg>
+  </div>
+  <div class="img-box">
+    <img src="images/commons-computer-buses.svg" alt="计算机总线示意图：地址总线、数据总线、控制总线（Wikimedia Commons）" style="max-width:720px;background:#fff">
+    <div class="cap">补充图：地址总线、数据总线、控制总线。来源：Wikimedia Commons，German，<a href="https://commons.wikimedia.org/wiki/File:Computer_buses.svg" target="_blank" rel="noopener">File:Computer_buses.svg</a>，Public Domain。</div>
+  </div>
+  <div class="card"><b class="key">读操作示例：</b>CPU 要读取 3 号单元的数据：① 通过地址线发出地址 3；② 通过控制线发出“读”命令，选中存储器芯片；③ 存储器将 3 号单元内容通过数据线送入 CPU。</div>
+  <div class="quiz" id="quiz-s17"></div>
+</section>
+
+<section id="s18">
+  <h2 class="sec"><span class="num">1.8</span>地址总线</h2>
+  <p>CPU 通过地址总线指定存储单元。地址总线上能传送多少个不同的信息，CPU 就可以对多少个存储单元进行寻址。</p>
+  <div class="card"><b class="key">寻址能力：</b>一个 CPU 有 <code>N</code> 根地址线，则可以寻址 <code>2^N</code> 个内存单元。<br>10 根 → 1024（1KB）；20 根 → 1MB；32 根 → 4GB。</div>
+
+  <div class="sim" id="sim-addr">
+    <div class="sim-title">地址总线寻址能力计算器</div>
+    <p class="lead">拖动或输入地址线根数，观察寻址能力如何指数增长。</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0">
+      <label class="mono" style="color:var(--dim)">地址线根数 N = </label>
+      <input id="addrN" type="number" min="1" max="40" value="20" style="width:90px">
+      <button data-n="10">10</button><button data-n="16">16</button><button data-n="20">20</button><button data-n="32">32</button>
+    </div>
+    <div class="kv">寻址单元数：<span id="addrCells">1,048,576</span> 个单元（Byte）</div>
+    <div class="kv">寻址能力：<span id="addrCap">1 MB</span></div>
+    <div class="bar-wrap"><div class="bar-fill" id="addrBar" style="width:50%"></div><div class="bar-label" id="addrBarLabel">20 根地址线</div></div>
+    <div class="hint">说明：寻址能力按字节计算；实际显示为常见单位换算。</div>
+  </div>
+  <div class="quiz" id="quiz-s18"></div>
+</section>
+
+<section id="s19">
+  <h2 class="sec"><span class="num">1.9</span>数据总线</h2>
+  <p>CPU 与内存或其他器件之间的数据传送是通过数据总线进行的。数据总线的宽度决定了 CPU 和外界的数据传送速度。</p>
+  <div class="grid2">
+    <div class="card"><b class="key">8 根数据总线：</b>一次可传送 8 位二进制数据（1 个字节）。</div>
+    <div class="card"><b class="key">16 根数据总线：</b>一次可传送 16 位二进制数据（2 个字节）。</div>
+  </div>
+  <div class="sim" id="sim-data">
+    <div class="sim-title">数据总线宽度传输演示</div>
+    <p class="lead">向内存写入 <code>89D8H</code>（16 位数据）时，8088（8 位数据总线）和 8086（16 位数据总线）有什么区别？</p>
+    <div style="margin:8px 0">
+      <button id="data8088">模拟 8088（8位）</button>
+      <button id="data8086">模拟 8086（16位）</button>
+    </div>
+    <div class="term" id="dataOut">点击按钮查看传输过程。</div>
+  </div>
+  <div class="quiz" id="quiz-s19"></div>
+</section>
+
+<section id="s110">
+  <h2 class="sec"><span class="num">1.10</span>控制总线</h2>
+  <p>CPU 对外部器件的控制是通过控制总线进行的。这里的控制总线是个总称，是一些不同控制线的集合。</p>
+  <div class="card"><b class="key">有多少根控制总线，就意味着 CPU 提供了对外部器件的多少种控制。</b>所以，控制总线的宽度决定了 CPU 对外部器件的控制能力。</div>
+  <div class="grid2">
+    <div class="card cyan"><b class="key">常见控制信号：</b>内存读（MEMR）、内存写（MEMW）、I/O 读（IOR）、I/O 写（IOW）、中断响应等。</div>
+    <div class="card amber"><b class="key">理解方式：</b>地址总线告诉“去哪儿”，数据总线负责“运什么”，控制总线负责“干什么/何时干”。</div>
+  </div>
+  <div class="quiz" id="quiz-s110"></div>
+</section><section id="s111">
+  <h2 class="sec"><span class="num">1.11-1.15</span>内存地址空间</h2>
+  <p>什么是内存地址空间？CPU 在操控它们的时候，把它们总地当作内存来对待，把它们总地看作一个由若干存储单元组成的逻辑存储器，这个逻辑存储器就是我们所说的<strong>内存地址空间</strong>。</p>
+  <div class="card"><b class="key">组成：</b>主存储器（RAM）、显存、系统 BIOS ROM、接口卡上的 ROM 等。它们在物理上独立，但都在 CPU 的地址空间中占有一段地址。</div>
+
+  <div class="svg-box">
+    <svg viewBox="0 0 760 260" width="100%" role="img" aria-label="8086内存地址空间示意">
+      <rect x="80" y="20" width="220" height="210" rx="8" fill="#111820" stroke="#2a3a4a"/>
+      <text x="190" y="45" text-anchor="middle" fill="#c9d6df" font-family="Consolas" font-size="14">8086 内存地址空间</text>
+      <rect x="100" y="60" width="180" height="55" fill="rgba(74,222,128,.12)" stroke="#4ade80"/><text x="190" y="85" text-anchor="middle" fill="#4ade80" font-size="12">00000H~9FFFFH</text><text x="190" y="102" text-anchor="middle" fill="#c9d6df" font-size="12">主存储器 RAM (640KB)</text>
+      <rect x="100" y="115" width="180" height="25" fill="rgba(251,191,36,.12)" stroke="#fbbf24"/><text x="190" y="132" text-anchor="middle" fill="#fbbf24" font-size="11">A0000H~BFFFFH 显存</text>
+      <rect x="100" y="140" width="180" height="20" fill="rgba(56,189,248,.12)" stroke="#38bdf8"/><text x="190" y="154" text-anchor="middle" fill="#38bdf8" font-size="10">C0000H~FFFFFH 各类ROM</text>
+      <rect x="100" y="160" width="180" height="45" fill="rgba(56,189,248,.06)" stroke="#38bdf8" stroke-dasharray="4"/>
+      <text x="190" y="178" text-anchor="middle" fill="#6b7d8c" font-size="10">显卡 BIOS / 系统 BIOS 等</text>
+      <text x="190" y="196" text-anchor="middle" fill="#6b7d8c" font-size="10">FFFFFH 顶部</text>
+
+      <rect x="420" y="30" width="280" height="180" rx="8" fill="#111820" stroke="#2a3a4a"/>
+      <text x="560" y="55" text-anchor="middle" fill="#c9d6df" font-size="13">CPU 统一编址的视角</text>
+      <text x="450" y="85" fill="#6b7d8c" font-size="12">CPU 不关心物理位置，只关心地址：</text>
+      <text x="450" y="110" fill="#4ade80" font-size="12" font-family="Consolas">mov ax,[20000H]  → 可能是 RAM</text>
+      <text x="450" y="132" fill="#fbbf24" font-size="12" font-family="Consolas">mov ax,[B8000H]  → 可能是显存</text>
+      <text x="450" y="154" fill="#38bdf8" font-size="12" font-family="Consolas">mov ax,[FFFF0H]  → 可能是 ROM</text>
+      <text x="450" y="185" fill="#6b7d8c" font-size="12">最终由地址译码/硬件决定访问哪个器件。</text>
+    </svg>
+  </div>
+
+  <div class="grid2">
+    <div class="img-box">
+      <img src="images/fig08-port.png" alt="端口与地址空间相关示意图（本地）" onerror="this.style.display='none'">
+      <div class="cap">本地教材配图：<code>images/fig08-port.png</code>（若存在）</div>
+    </div>
+    <div class="img-box">
+      <img src="images/fig09-vram.png" alt="显存地址空间示意图（本地）" onerror="this.style.display='none'">
+      <div class="cap">本地教材配图：<code>images/fig09-vram.png</code>（若存在）</div>
+    </div>
+  </div>
+
+  <div class="card red"><b class="key">关键结论：</b>我们在编程时面对的是“内存地址空间”。CPU 向地址总线发出地址，读写控制线发出命令，数据通过数据总线流动。至于这个地址落在 RAM、显存还是 ROM，由硬件系统决定。</div>
+  <div class="quiz" id="quiz-s111"></div>
+</section>
+
+<section id="detect">
+  <h2 class="sec"><span class="num">检测</span>检测点 1.1</h2>
+  <div class="card">
+    <p>1. 1 个 CPU 的寻址能力为 8KB，那么它的地址总线的宽度为 ____。</p>
+    <p>2. 1KB 的存储器有 ____ 个存储单元，存储单元的编号从 ____ 到 ____。</p>
+    <p>3. 1KB 的存储器可以存储 ____ 个 bit，____ 个 Byte。</p>
+    <p>4. 1GB、1MB、1KB 分别是 ____ Byte。</p>
+    <p>5. 8080/8088/80286/80386 地址总线宽度 16/20/24/32，寻址能力分别为 ____。</p>
+    <p>6. 8080/8088/8086/80286/80386 数据总线宽度 8/8/16/16/32，一次传送数据为 ____。</p>
+    <p>7. 从内存读取 1024 字节，8086 至少读 ____ 次，80386 至少读 ____ 次。</p>
+    <p>8. 在存储器中，数据和程序以 ____ 形式存放。</p>
+    <details><summary>显示参考答案</summary>
+      <div class="answer">1. 13 根（8KB=8192=2^13）<br>2. 1024，0，1023<br>3. 8192 bit，1024 Byte<br>4. 1GB=1073741824B，1MB=1048576B，1KB=1024B<br>5. 64KB、1MB、16MB、4GB<br>6. 1B、1B、2B、2B、4B<br>7. 512 次、256 次<br>8. 二进制</div>
+    </details>
+  </div>
+  <div class="quiz" id="quiz-detect"></div>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速览</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">机器语言/汇编语言：</b>机器指令是 0/1；汇编指令是机器指令的符号化表示，一一对应。</div>
+    <div class="card"><b class="key">组成：</b>汇编指令（CPU执行）、伪指令（编译器执行）、其他符号（编译器识别）。</div>
+    <div class="card"><b class="key">存储单元：</b>1 单元=1 Byte=8 bit；地址从 0 开始编号。</div>
+    <div class="card"><b class="key">三类总线：</b>地址总线决定寻址能力；数据总线决定一次传送宽度；控制总线决定控制能力。</div>
+    <div class="card"><b class="key">内存地址空间：</b>CPU 将 RAM/ROM/显存等统一当作逻辑存储器编址。</div>
+    <div class="card red"><b class="key">指令 vs 数据：</b>在内存中都是二进制；CPU 把 CS:IP 指向的当指令，其他看用途。</div>
+  </div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第一章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px">图片来源：Wikimedia Commons <a href="https://commons.wikimedia.org/wiki/File:Computer_buses.svg" target="_blank" rel="noopener">Computer_buses.svg</a>（German，Public Domain）；本地教材配图 <code>images/fig08-port.png</code>、<code>images/fig09-vram.png</code>（若存在）；其余为内联 SVG 自绘。</p>
+  
+  <p style="margin-top:8px"><a href="汇编语言第二章-寄存器-交互学习.html">第二章 →</a></p>
+</footer>
+</main>
+
+<script src="common.js"></script>
+<script>
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+/* Address bus sim */
+(function(){
+  var nEl=document.getElementById('addrN');
+  function fmt(n){ if(n>=1024*1024*1024) return (n/1024/1024/1024).toFixed((n%(1024*1024*1024))?2:0)+' GB'; if(n>=1024*1024) return (n/1024/1024).toFixed((n%(1024*1024))?2:0)+' MB'; if(n>=1024) return (n/1024).toFixed((n%1024)?2:0)+' KB'; return n+' B'; }
+  function render(){
+    var n=parseInt(nEl.value,10); if(isNaN(n)||n<1)n=1; if(n>40)n=40; nEl.value=n;
+    var cells=Math.pow(2,n);
+    document.getElementById('addrCells').textContent=cells.toLocaleString('en-US');
+    document.getElementById('addrCap').textContent=fmt(cells);
+    var pct=Math.max(3, Math.min(100, (n/40)*100));
+    document.getElementById('addrBar').style.width=pct+'%';
+    document.getElementById('addrBarLabel').textContent=n+' 根地址线 → 2^'+n+' 单元';
+  }
+  nEl.addEventListener('input',render);
+  document.querySelectorAll('[data-n]').forEach(function(b){b.addEventListener('click',function(){nEl.value=b.getAttribute('data-n');render();});});
+  render();
+})();
+
+/* Data bus sim */
+(function(){
+  var out=document.getElementById('dataOut');
+  document.getElementById('data8088').addEventListener('click',function(){
+    out.textContent='8088 数据总线 8 位，一次传 1 字节。\n写入 89D8H（16位）需要两次传送：\n  第1次：传送 D8H（低8位）\n  第2次：传送 89H（高8位）\n结论：数据总线越窄，传送大数据需要更多次。';
+  });
+  document.getElementById('data8086').addEventListener('click',function(){
+    out.textContent='8086 数据总线 16 位，一次传 2 字节。\n写入 89D8H（16位）只需一次传送：\n  第1次：同时传送 89D8H（16位）\n结论：数据总线越宽，一次能传送的数据越多。';
+  });
+})();
+
+var QUIZ={
+  'quiz-s11':[
+    {q:'机器指令在计算机中的表现形式是？', options:['汇编助记符','二进制数字/高低电平','十进制数字','C语言代码'], answer:1, explain:'机器指令是一列二进制数字，计算机转为高低电平驱动电子器件工作。'},
+    {q:'机器语言的主要缺点是？', options:['运行慢','不能被CPU执行','难读、难写、易错','占用内存大'], answer:2, explain:'机器码可读性差，编写和维护困难，容易出错。'},
+    {q:'CPU 能直接识别的是？', options:['汇编语言','机器语言','高级语言','伪指令'], answer:1, explain:'CPU 只能直接执行机器指令（机器语言）。'}
+  ],
+  'quiz-s12':[
+    {q:'汇编指令与机器指令的关系是？', options:['一对多','多对一','一一对应','没有关系'], answer:2, explain:'汇编指令是机器指令便于记忆的书写格式，二者一一对应。'},
+    {q:'把汇编指令翻译成机器指令的程序是？', options:['CPU','编译器/汇编器','调试器','操作系统'], answer:1, explain:'程序员写汇编指令，由编译器（汇编器）翻译成机器码。'}
+  ],
+  'quiz-s13':[
+    {q:'下列哪项没有对应的机器码？', options:['mov ax,bx','add ax,8','segment','sub ax,1'], answer:2, explain:'segment 是伪指令，由编译器执行，没有对应机器码。'},
+    {q:'汇编语言的核心组成是？', options:['伪指令','其他符号','汇编指令','注释'], answer:2, explain:'汇编指令有对应机器码并由 CPU 执行，是汇编语言核心。'}
+  ],
+  'quiz-s14':[
+    {q:'一个存储单元可以存储多少信息？', options:['1 bit','1 Byte','1 word','16 bit'], answer:1, explain:'一个存储单元存放 1 个字节（8 bit）。'},
+    {q:'指令和数据在内存中的区别是？', options:['存放格式不同','都是二进制，区别在 CPU 如何使用','指令只能在ROM','数据只能在RAM'], answer:1, explain:'形式上都是二进制信息，CPU 把 CS:IP 指向的当指令，其他按用途当数据。'},
+    {q:'1KB 等于多少字节？', options:['1000','1024','512','2048'], answer:1, explain:'1KB = 1024 Byte。'}
+  ],
+  'quiz-s17':[
+    {q:'CPU 读写内存时，不需要直接给出的信息是？', options:['地址信息','控制信息','数据信息','显示器型号'], answer:3, explain:'CPU 通过地址、控制、数据三类总线与存储器交互。'},
+    {q:'地址信息通过什么传送？', options:['数据总线','地址总线','控制总线','显卡'], answer:1, explain:'地址信息通过地址总线传送。'}
+  ],
+  'quiz-s18':[
+    {q:'一个 CPU 有 20 根地址线，其寻址能力是？', options:['20KB','1MB','20MB','2MB'], answer:1, explain:'2^20 = 1,048,576 个单元 = 1MB。'},
+    {q:'地址总线宽度为 N，寻址单元数为？', options:['N','2N','2^N','N^2'], answer:2, explain:'N 根地址线可表示 2^N 个不同地址。'},
+    {q:'8086 地址总线 20 根，80386 地址总线 32 根，80386 寻址能力是？', options:['1MB','16MB','4GB','64GB'], answer:2, explain:'2^32 = 4GB。'}
+  ],
+  'quiz-s19':[
+    {q:'数据总线宽度决定了？', options:['寻址能力','一次传送数据的宽度','CPU主频','内存容量'], answer:1, explain:'数据总线宽度决定 CPU 与外界一次数据传送量。'},
+    {q:'8086 数据总线 16 根，一次可传送？', options:['1字节','2字节','4字节','16字节'], answer:1, explain:'16 位 = 2 字节。'},
+    {q:'8088 写入 89D8H 这样的 16 位数据需要？', options:['1次','2次','4次','8次'], answer:1, explain:'8088 数据总线 8 位，16 位数据需分两次传送。'}
+  ],
+  'quiz-s110':[
+    {q:'控制总线的宽度决定了？', options:['寻址能力','CPU对外部器件的控制能力','数据传送速度','内存大小'], answer:1, explain:'控制总线是不同控制线的集合，其宽度决定 CPU 对外部器件的控制能力。'},
+    {q:'“内存读/内存写”信号属于？', options:['地址信息','数据信息','控制信息','数据信息和地址信息'], answer:2, explain:'读写命令属于控制信息，通过控制总线传送。'}
+  ],
+  'quiz-s111':[
+    {q:'内存地址空间是指？', options:['只指主内存RAM','CPU可寻址的所有物理存储器的逻辑总和','硬盘空间','显存大小'], answer:1, explain:'CPU 把 RAM、ROM、显存等统一当作逻辑存储器，这个逻辑存储器就是内存地址空间。'},
+    {q:'8086 的内存地址空间大小是？', options:['64KB','640KB','1MB','4GB'], answer:2, explain:'8086 有 20 根地址线，寻址 2^20=1MB。'}
+  ],
+  'quiz-detect':[
+    {q:'从内存读取 1024 字节，8086（16位数据总线）至少要读几次？', options:['256','512','1024','128'], answer:1, explain:'8086 一次读 2 字节，1024/2=512 次。'},
+    {q:'存储器中指令和数据的存放形式是？', options:['十进制','十六进制文本','二进制','汇编语言'], answer:2, explain:'都以二进制形式存放。'}
+  ]
+};
+
+Object.keys(QUIZ).forEach(function(k){renderQuiz(k,QUIZ[k]);});
+(function(){
+  var links=document.querySelectorAll('nav a[data-anchor]');
+  var obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle('active',a.getAttribute('data-anchor')===e.target.id);});}});},{rootMargin:'-30% 0px -60% 0px'});
+  document.querySelectorAll('section[id]').forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>

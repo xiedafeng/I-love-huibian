@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第十二章 内中断 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+.img-box{margin:14px 0;text-align:center}
+.img-box img{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.img-box .cap{color:var(--dim);font-size:12.5px;margin-top:6px;line-height:1.6}
+.img-box .cap a{color:var(--accent-cyan)}
+.vec{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;font-family:var(--mono);font-size:13px}
+.vec .byte{border:1px solid var(--line);background:#151d27;padding:6px 9px;border-radius:4px;text-align:center;min-width:56px}
+.vec .byte .a{color:var(--dim);font-size:11px;display:block}
+.vec .byte .v{color:var(--accent-cyan)}
+.stackline{font-family:var(--mono);font-size:12.5px;color:var(--dim);margin:4px 0}
+.stackline b{color:var(--accent-amber)}
+</style>
+</head>
+<body data-next="汇编语言第十三章-int指令-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM · CH12</div>
+  <div class="logo-sub">内中断</div>
+  <a href="#s121">12.1-12.2 内中断的产生</a>
+  <a href="#s123">12.3 中断向量表</a>
+  <a href="#s124">12.4 中断过程</a>
+  <a href="#s125">12.5 iret 指令</a>
+  <a href="#s126">12.6-12.10 处理 0 号中断</a>
+  <a href="#s1211">12.11-12.12 单步与特殊情况</a>
+  <a href="#s12lab">实验 12</a>
+  <a href="#summary">本章小结</a>
+</nav>
+<main>
+<h1>第十二章　内中断</h1>
+<p class="subtitle">一句话概括：中断是 CPU <strong>不再按顺序执行</strong>，而是转去执行一段“处理程序”；内中断由 CPU 内部事件引发，入口地址登记在<strong>中断向量表</strong>里。</p>
+
+<section id="s121">
+  <h2 class="sec"><span class="num">12.1-12.2</span>内中断的产生与中断处理程序</h2>
+  <p>当 CPU 内部发生某些事件时，会产生中断信息。CPU 处理完<strong>当前指令</strong>后，转去执行对应的中断处理程序；处理完用 <code>iret</code> 返回被中断的程序继续执行。</p>
+  <table>
+    <tr><th>类型码</th><th>引发原因</th><th>说明</th></tr>
+    <tr><td><code>0</code></td><td>除法错误（如 <code>div</code> 溢出）</td><td>商超出寄存器位数</td></tr>
+    <tr><td><code>1</code></td><td>单步执行（<code>TF = 1</code>）</td><td>每执行完一条指令就中断一次</td></tr>
+    <tr><td><code>4</code></td><td>执行 <code>into</code> 指令</td><td>溢出中断</td></tr>
+    <tr><td><code>n</code></td><td>执行 <code>int n</code> 指令</td><td>n 由指令给出（第 13 章详述）</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card"><b class="key">类型码 → 入口地址</b><br>CPU 用<strong>中断类型码</strong>定位处理程序：类型码 n 对应中断向量表里的一个入口地址，CPU 转去那里执行。</div>
+    <div class="card amber"><b class="key">返回靠 iret</b><br>中断处理程序由程序员（或系统）编写，末尾必须用 <code>iret</code> 返回被中断的程序。</div>
+  </div>
+  <div class="quiz" id="quiz-s121"></div>
+</section>
+
+<section id="s123">
+  <h2 class="sec"><span class="num">12.3</span>中断向量表</h2>
+  <p>中断向量表存放在内存最低端 <code>0000H ~ 03FFH</code>（共 1KB），可容纳 <strong>256</strong> 个表项，每个表项占 <strong>4 字节</strong>。</p>
+  <div class="card red"><b class="key">重要：</b>n 号中断的入口地址存放在 <code>0000:n×4</code> 处——<strong>低 2 字节是 IP，高 2 字节是 CS</strong>。写向量时必须同时写 IP 和 CS，顺序不能颠倒。</div>
+
+  <div class="img-box">
+    <img src="images/fig06-interrupt.png" alt="中断向量表与中断过程示意图（本地教材配图）" style="max-width:760px;background:#fff;padding:8px">
+    <div class="cap">教材配图：中断向量表与中断过程示意。来源：本地教材配图 <code>images/fig06-interrupt.png</code>。</div>
+  </div>
+
+  <div class="sim" id="sim-vec">
+    <div class="sim-title">中断向量表查询器（低字 IP / 高字 CS）</div>
+    <div class="row">
+      <label>类型码 n</label><input id="vecN" value="3" style="width:70px">
+      <button id="vecLoad">载入该表项字节</button><button id="vecQuery">查询入口地址</button>
+    </div>
+    <div class="row" id="vecBytes">
+      <label>字节(hex)</label>
+      <input id="vb0" value="8B" style="width:48px"><input id="vb1" value="01" style="width:48px">
+      <input id="vb2" value="70" style="width:48px"><input id="vb3" value="00" style="width:48px">
+    </div>
+    <div class="out" id="vecOut"></div>
+  </div>
+  <div class="quiz" id="quiz-s123"></div>
+</section>
+
+<section id="s124">
+  <h2 class="sec"><span class="num">12.4</span>中断过程</h2>
+  <p>CPU 响应中断时，以下四步由<strong>硬件自动完成</strong>（相当于执行了对应的指令）：</p>
+  <ol>
+    <li>取得中断类型码 n；</li>
+    <li><strong>标志寄存器入栈</strong>（<code>pushf</code> 的效果），并令 <code>IF = 0</code>、<code>TF = 0</code>；</li>
+    <li><strong>CS、IP 入栈</strong>（保存返回地址）；</li>
+    <li><code>(IP) = (n×4)</code>，<code>(CS) = (n×4+2)</code>，转去执行中断处理程序。</li>
+  </ol>
+  <div class="card amber"><b class="key">记忆：</b>入栈顺序是 <code>FLAGS → CS → IP</code>（IP 最后压、在栈顶）；返回时 <code>iret</code> 按反序弹出 <code>IP → CS → FLAGS</code>。</div>
+
+  <div class="sim" id="sim-intproc">
+    <div class="sim-title">中断过程 / iret 返回 步进模拟器</div>
+    <div class="row">
+      <label>类型码 n</label><input id="ipN" value="3" style="width:64px">
+      <button id="ipStep">单步</button><button id="ipBack">iret 返回</button><button id="ipReset">重置</button>
+    </div>
+    <div class="out" id="ipOut"></div>
+  </div>
+  <div class="quiz" id="quiz-s124"></div>
+</section>
+
+<section id="s125">
+  <h2 class="sec"><span class="num">12.5</span>中断处理程序与 iret 指令</h2>
+  <pre class="code">; 中断处理程序的一般结构
+do0:
+        ... 处理 ...
+        iret</pre>
+  <p><code>iret</code> 是中断返回指令：它把中断过程中压栈的三个字按<strong>相反顺序</strong>弹出并恢复——依次弹出 <code>IP</code>、<code>CS</code>、<code>标志寄存器</code>。</p>
+  <div class="card red"><b class="key">栈顶必须是 IP：</b>如果在中断处理程序里 <code>push</code> 了数据却忘记 <code>push</code>/<code>pop</code> 配对，<code>iret</code> 就会把错误的数据当成返回地址，程序“飞”到未知位置。</div>
+  <div class="quiz" id="quiz-s125"></div>
+</section>
+
+<section id="s126">
+  <h2 class="sec"><span class="num">12.6-12.10</span>除法错误中断的处理与编程</h2>
+  <p><code>div</code> 溢出时产生 <strong>0 号中断</strong>。DOS 提供的 0 号中断处理程序会显示 <code>Divide overflow</code> 然后结束程序返回 DOS——这就是除法结果过大时程序突然退出的原因。</p>
+  <h3>自己编写并安装 0 号中断处理程序</h3>
+  <p>思路：<strong>先把处理程序复制到不会覆盖的内存区，再把中断向量表 0 号表项改成它的地址。</strong></p>
+  <pre class="code">assume cs:code
+code segment
+start:  mov ax,cs
+        mov ds,ax
+        mov si,offset do0            ; 源：do0 的偏移
+        mov ax,0
+        mov es,ax
+        mov di,200H                  ; 目的：0:200（常驻区）
+        mov cx,offset do0end-offset do0
+        cld
+        rep movsb                    ; 把 do0 及其数据搬到 0:200
+
+        mov ax,0
+        mov es,ax
+        mov word ptr es:[0*4],200H   ; 0 号表项：IP = 0200H
+        mov word ptr es:[0*4+2],0    ;               CS = 0000H
+        mov ax,4C00H
+        int 21H
+
+do0:    jmp short do0start
+        db "divide error!"
+do0start:
+        ... 在屏幕中央显示提示 ...
+        mov ax,4C00H
+        int 21H
+do0end: nop
+code ends
+end start</pre>
+  <div class="grid2">
+    <div class="card"><b class="key">常驻内存</b><br>处理程序必须安装到一段不会被覆盖的空间，如 <code>0:200</code>。否则程序返回后代码可能被后续程序覆盖。</div>
+    <div class="card amber"><b class="key">数据跟着搬</b><br><code>db "divide error!"</code> 与代码一起被 <code>rep movsb</code> 搬到 <code>0:200</code>，所以取数据时要用 <code>cs:</code> 或正确的段寄存器。</div>
+  </div>
+  <div class="card red"><b class="key">改向量表</b><br>修改时要同时写 IP 和 CS；书中演示的是直接写的方式，更严谨的做法是先 <code>cli</code> 关中断、改完再 <code>sti</code>。</div>
+
+  <h3>检测点 12.1</h3>
+  <p>用 Debug 查看内存：<code>0000:0000  68 10 A7 00 8B 01 70 00-16 00 9D 03 8B 01 70 00</code></p>
+  <p>（1）3 号中断源对应的中断处理程序入口地址为？　（2）存储 N 号中断入口<strong>偏移地址</strong>的内存单元地址为？</p>
+  <details style="background:#0f1620;border:1px solid var(--line);padding:10px;border-radius:6px;margin-top:8px">
+    <summary style="cursor:pointer;color:var(--accent-amber)">参考答案</summary>
+    <p style="margin-top:8px">（1）3 号表项在 <code>0000:000C</code>（3×4=12=0CH），该处 4 字节 <code>8B 01 70 00</code>：低字 <code>018BH</code> → IP，高字 <code>0070H</code> → CS，入口地址为 <strong>0070:018B</strong>。</p>
+    <p style="margin-top:6px">（2）偏移地址存放在 <code>0000:N×4</code> 处；段地址存放在 <code>0000:N×4+2</code> 处。</p>
+  </details>
+  <div class="quiz" id="quiz-s126"></div>
+</section>
+
+<section id="s1211">
+  <h2 class="sec"><span class="num">12.11-12.12</span>单步中断与响应中断的特殊情况</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">单步中断（TF=1）</b><br>当 <code>TF = 1</code> 时，CPU 每执行完一条指令就产生 1 号中断——这就是 Debug 的 <code>t</code> 命令原理：<code>t</code> 临时把 TF 置 1，执行一条指令后中断，从而显示寄存器状态。</div>
+    <div class="card amber"><b class="key">修改 SS 后的特殊处理</b><br>执行完修改 <code>SS</code> 的指令（<code>mov ss,ax</code>、<code>pop ss</code>）后，即使发生中断 CPU 也<strong>不响应</strong>，要等<strong>下一条指令执行完</strong>再响应。</div>
+  </div>
+  <div class="card red"><b class="key">原因：</b><code>SS:SP</code> 必须成对设置。刚改完 <code>SS</code> 就进中断，栈指针 <code>SP</code> 可能还是旧值，压栈会破坏栈。这也解释了实验 2 中“<code>t</code> 执行 <code>mov ss,ax</code> 时下一条指令也被执行”的现象。</div>
+  <div class="quiz" id="quiz-s1211"></div>
+</section>
+
+<section id="s12lab">
+  <h2 class="sec"><span class="num">实验</span>实验 12　编写 0 号中断的处理程序</h2>
+  <p><b>内容：</b>编写并安装一个 0 号中断处理程序，使程序发生除法溢出时在屏幕中央显示 <code>"divide error!"</code>，然后返回 DOS。</p>
+  <ol>
+    <li>安装位置选 <code>0:200</code>，安装用 <code>rep movsb</code>（第 11 章）。</li>
+    <li>屏幕为 25 行 × 80 列，字符串长 13；行号 12、列号约 33，显存 <code>B800H</code>，偏移 <code>=(12×80+33)×2</code>。</li>
+    <li>显示完成后用 <code>mov ax,4c00h</code> + <code>int 21h</code> 返回 DOS。</li>
+    <li>用一个会 <code>div</code> 溢出的程序触发它，例如 <code>mov ax,1000h</code> / <code>mov bl,1</code> / <code>div bl</code>。</li>
+  </ol>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速查</h2>
+  <table>
+    <tr><th>要点</th><th>内容</th></tr>
+    <tr><td>四类内中断</td><td>0 除法错误、1 单步(TF=1)、4 into、n int n</td></tr>
+    <tr><td>中断向量表</td><td>0000:0000~03FF，256 项×4 字节；n 号表项在 n×4，低字 IP、高字 CS</td></tr>
+    <tr><td>中断过程</td><td>取类型码 → pushf 并清 IF/TF → push CS、push IP → 转入 n×4 指向的入口</td></tr>
+    <tr><td>iret</td><td>按反序弹出 IP → CS → FLAGS；栈顶必须是正确的返回 IP</td></tr>
+    <tr><td>安装例程</td><td>代码复制到常驻区（如 0:200）+ 改中断向量表，数据随代码一起搬</td></tr>
+    <tr><td>特殊情况</td><td>修改 SS 的指令执行后不立即响应中断，要等下一条指令执行完</td></tr>
+  </table>
+  <div class="quiz" id="quiz-summary"></div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第十二章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px">图片来源：本地教材配图 <code>images/fig06-interrupt.png</code>；其余为页面内联自绘/代码示例。</p>
+  <p style="margin-top:8px"><a href="汇编语言第十一章-标志寄存器-交互学习.html">← 第十一章</a> · <a href="汇编语言第十三章-int指令-交互学习.html">第十三章 →</a></p>
+</footer>
+</main>
+
+<script src="common.js"></script>
+<script>
+function hx(n,w){return ((n>>>0)&((1<<(w*4))-1)).toString(16).toUpperCase().padStart(w,'0')+'H';}
+function byteVal(id){const v=parseInt(document.getElementById(id).value,16);return Number.isNaN(v)?null:(v&0xFF);}
+
+/* ---- 12.3 中断向量表查询器 ---- */
+var preset=[0x68,0x10,0xA7,0x00,0x8B,0x01,0x70,0x00,0x16,0x00,0x9D,0x03,0x8B,0x01,0x70,0x00];
+(function(){
+  const out=document.getElementById('vecOut');
+  function fill(){
+    const n=parseInt(document.getElementById('vecN').value,10);
+    if(Number.isNaN(n)||n<0||n>255){out.textContent='类型码 n 应为 0~255 的整数';return false;}
+    const off=n*4;
+    for(let i=0;i<4;i++){
+      const b=preset[off+i];
+      document.getElementById('vb'+i).value=(b===undefined?0:b).toString(16).toUpperCase().padStart(2,'0');
+    }
+    out.textContent='表项地址：0000:'+hx(off,4)+'（即物理地址 '+hx(off,5)+'）。已载入该表项的 4 个字节（本地 Debug 样例内存，超出样例范围的填 00）。可修改字节后再查询。';
+    return true;
+  }
+  function query(){
+    const n=parseInt(document.getElementById('vecN').value,10);
+    if(Number.isNaN(n)||n<0||n>255){out.textContent='类型码 n 应为 0~255 的整数';return;}
+    const bs=[0,1,2,3].map(function(i){return byteVal('vb'+i);});
+    if(bs.some(function(b){return b===null;})){out.textContent='请输入合法的十六进制字节（如 8B）';return;}
+    const ip=bs[0]+(bs[1]<<8), cs=bs[2]+(bs[3]<<8);
+    out.textContent='类型码 n = '+n+'\n表项地址：0000:'+hx(n*4,4)+'  (物理 '+hx(n*4,5)+')\n字节序列：'+bs.map(function(b){return hx(b,2);}).join(' ')
+      +'\n低字 → IP = '+hx(ip,4)+'   高字 → CS = '+hx(cs,4)+'\n中断处理程序入口 CS:IP = '+hx(cs,4)+':'+hx(ip,4);
+  }
+  document.getElementById('vecLoad').onclick=fill;
+  document.getElementById('vecQuery').onclick=query;
+  fill();
+})();
+
+/* ---- 12.4 中断过程步进器 ---- */
+(function(){
+  let step=0, iretDone=false;
+  const out=document.getElementById('ipOut');
+  function draw(){
+    const n=parseInt(document.getElementById('ipN').value,10);
+    const nn=(Number.isNaN(n)||n<0||n>255)?0:n;
+    const vecOff=nn*4;
+    const vb=[0,1,2,3].map(function(i){const b=preset[vecOff+i];return (b===undefined?0:b);});
+    const ip=vb[0]+(vb[1]<<8), cs=vb[2]+(vb[3]<<8);
+    const retIP=0x0103;
+    const flags=0x3244, sp0=0x0010;
+    if(iretDone){
+      out.textContent='iret 返回：按反序弹出\n  pop IP  ← 栈['+hx(sp0-6,4)+'] = '+hx(retIP,4)+'（返回地址）\n  pop CS  ← 栈['+hx(sp0-4,4)+'] = 0B00H\n  pop FLAGS ← 栈['+hx(sp0-2,4)+'] = '+hx(flags,4)+'\n  SP: '+hx(sp0-6,4)+' -> '+hx(sp0,4)+'\nCS:IP = 0B00:'+hx(retIP,4)+'，回到被中断的程序继续执行。';
+      return;
+    }
+    const scenes=[
+      '初始：CS:IP = 0B00:0100H，SP = '+hx(sp0,4)+'，FLAGS = '+hx(flags,4)+'\n栈为空。当前指令执行完毕，准备响应中断。',
+      '步骤1 取得中断类型码 n = '+nn+'。\n（由硬件/指令给出，如 div 溢出 → n=0）',
+      '步骤2 pushf：FLAGS 入栈，并令 IF=0、TF=0（关中断、关单步）。\n  SP: '+hx(sp0,4)+' -> '+hx(sp0-2,4)+'\n  栈['+hx(sp0-2,4)+'] = '+hx(flags,4)+'（压入的标志）',
+      '步骤3 push CS、push IP（保存返回地址 = 当前指令之后的地址）。\n  push CS(0B00H): SP '+hx(sp0-2,4)+' -> '+hx(sp0-4,4)+', 栈['+hx(sp0-4,4)+']=0B00H\n  push IP('+hx(retIP,4)+'): SP '+hx(sp0-4,4)+' -> '+hx(sp0-6,4)+', 栈['+hx(sp0-6,4)+']='+hx(retIP,4)+'\n  当前栈顶是 IP —— iret 将先弹它。',
+      '步骤4 装入入口地址：\n  (IP) = (n×4) = ('+hx(vecOff,4)+') = '+hx(ip,4)+'\n  (CS) = (n×4+2) = ('+hx(vecOff+2,4)+') = '+hx(cs,4)+'\nCS:IP = '+hx(cs,4)+':'+hx(ip,4)+'，转去执行中断处理程序。\n（入口值取自本页向量表查询器使用的 Debug 样例内存）'
+    ];
+    out.textContent=scenes[Math.min(step,4)]+'\n\n[单步 '+Math.min(step,4)+'/4]  可点“iret 返回”观察出栈顺序。';
+  }
+  document.getElementById('ipStep').onclick=function(){step=Math.min(step+1,4);iretDone=false;draw();};
+  document.getElementById('ipBack').onclick=function(){iretDone=true;draw();};
+  document.getElementById('ipReset').onclick=function(){step=0;iretDone=false;draw();};
+  document.getElementById('ipN').onchange=function(){step=0;iretDone=false;draw();};
+  draw();
+})();
+
+renderQuiz('quiz-s121',[
+  {q:'8086 内中断中，除法错误对应的类型码是？',opts:['0','1','4','21H'],a:0,exp:'0 号中断：div 溢出等除法错误；1 号：单步；4 号：into。'},
+  {q:'CPU 在什么时候响应中断？',opts:['立即，不管当前指令','执行完当前指令之后','下一条指令之后','随机'],a:1,exp:'CPU 在处理完当前指令后才会响应中断（修改 SS 的指令后是特例）。'}
+]);
+renderQuiz('quiz-s123',[
+  {q:'中断向量表共占多少内存？',opts:['256 字节','512 字节','1KB','4KB'],a:2,exp:'256 个表项 × 4 字节 = 1024 字节 = 1KB，位于 0000:0000~03FF。'},
+  {q:'n 号中断入口的 CS 存放在哪里？',opts:['0000:n×4','0000:n×4+2','0000:n×2','0000:n×4+4'],a:1,exp:'低 2 字节（n×4）是 IP，高 2 字节（n×4+2）是 CS。'},
+  {q:'3 号中断的表项在哪个地址？',opts:['0000:0003','0000:0006','0000:000C','0000:0030'],a:2,exp:'3×4 = 12 = 0CH，所以入口在 0000:000C。'}
+]);
+renderQuiz('quiz-s124',[
+  {q:'中断过程中标志寄存器和返回地址的入栈顺序是？',opts:['CS、IP、FLAGS','FLAGS、CS、IP','IP、CS、FLAGS','FLAGS、IP、CS'],a:1,exp:'先 pushf（FLAGS），再 push CS，最后 push IP；IP 在栈顶。'},
+  {q:'响应中断后 IF 和 TF 被置为？',opts:['IF=1, TF=1','IF=0, TF=0','IF=0, TF=1','不变'],a:1,exp:'响应中断时硬件自动令 IF=0、TF=0，以避免中断嵌套和单步干扰。'}
+]);
+renderQuiz('quiz-s125',[
+  {q:'iret 的弹出顺序是？',opts:['IP、CS、FLAGS','CS、IP、FLAGS','FLAGS、CS、IP','IP、FLAGS、CS'],a:0,exp:'iret 与中断过程相反：先弹 IP，再弹 CS，最后弹 FLAGS。'},
+  {q:'中断处理程序中 push 后忘记 pop，直接 iret 会怎样？',opts:['正常返回','返回到错误地址','死循环','无影响'],a:1,exp:'栈顶不再是返回 IP，iret 会弹出错误数据作为 IP，导致返回到错误地址。'}
+]);
+renderQuiz('quiz-s126',[
+  {q:'div 溢出会产生几号中断？',opts:['0 号','1 号','4 号','21H 号'],a:0,exp:'除法错误产生 0 号中断，DOS 默认处理会显示 Divide overflow 并结束程序。'},
+  {q:'安装 0 号中断处理程序时，为什么代码要搬到 0:200 这样的区域？',opts:['为了执行更快','为了常驻内存、不被覆盖','因为那里是显存','因为中断向量表只能指向那里'],a:1,exp:'程序返回后其占用的内存可能被覆盖，所以要把处理程序安装到不会被覆盖的常驻区。'}
+]);
+renderQuiz('quiz-s1211',[
+  {q:'Debug 的 t 命令单步执行利用的是？',opts:['0 号中断','1 号中断（TF=1）','4 号中断','int 21H'],a:1,exp:'t 命令临时置 TF=1，CPU 每执行一条指令就产生 1 号单步中断。'},
+  {q:'刚执行完 mov ss,ax 后发生中断，CPU 会？',opts:['立即响应','不响应，等下一条指令执行完再响应','永久禁止中断','只响应 0 号中断'],a:1,exp:'SS:SP 必须成对设置，所以修改 SS 后不立即响应中断，要等下一条指令执行完。'}
+]);
+renderQuiz('quiz-summary',[
+  {q:'n 号中断处理程序入口的偏移地址在内存中的存放位置是？',opts:['0000:n×4','0000:n×4+2','0000:n×2','FFFF:n×4'],a:0,exp:'0000:n×4 放 IP（偏移地址），0000:n×4+2 放 CS（段地址）。'}
+]);
+</script>
+</body>
+</html>

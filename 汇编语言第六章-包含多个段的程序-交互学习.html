@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇编语言 · 第六章 包含多个段的程序 · 交互学习</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* page-specific */
+nav a:hover{color:var(--accent-green);background:rgba(74,222,128,.06)}
+nav a.active{color:var(--accent-green);border-left-color:var(--accent-green);background:rgba(74,222,128,.06)}
+.hero{min-height:58vh;display:flex;flex-direction:column;justify-content:center}
+.hero h1{font-family:var(--mono);font-size:38px;margin-bottom:10px}
+.hero h1 .hl{color:var(--accent-green);text-shadow:0 0 14px rgba(74,222,128,.45)}
+.hero .cursor{color:var(--accent-green);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}
+.hero p{color:var(--dim);max-width:660px;margin-bottom:28px;font-size:15.5px}
+.btn{display:inline-block;font-family:var(--mono);font-size:14px;color:var(--accent-green);background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.4);padding:10px 26px;border-radius:6px;text-decoration:none;cursor:pointer}
+.btn:hover{background:rgba(74,222,128,.18)}
+p{margin-bottom:12px;font-size:15px}
+.lead{color:var(--dim);font-size:14.5px}
+code,.r{font-family:var(--mono);color:var(--accent-amber);background:rgba(251,191,36,.08);padding:1px 6px;border-radius:4px;font-size:13.5px}
+.card.cyan{border-left-color:var(--accent-cyan)}
+.card b.key{color:var(--accent-green)}
+.card.amber b.key{color:var(--accent-amber)}
+.card.red b.key{color:var(--accent-red)}
+.card.cyan b.key{color:var(--accent-cyan)}
+.sim-title::before{content:"◆ ";color:var(--accent-cyan)}
+.sim input:focus,.sim select:focus{border-color:var(--accent-green)}
+.hint{color:var(--dim);font-size:12.5px;margin-top:8px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}
+.table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+.table th,.table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.table th{background:rgba(56,189,248,.08);color:var(--accent-cyan);font-family:var(--mono);font-weight:normal}
+.q-title{font-family:var(--mono);color:var(--accent-cyan);font-size:12.5px;margin-bottom:10px;letter-spacing:1px}
+.q-item{margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed #223040}
+.q-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.q-text{font-size:14.5px;margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;font-family:var(--sans);font-size:14px;color:var(--text);background:#151d27;border:1px solid #263445;padding:7px 10px;border-radius:5px;margin:4px 0;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--accent-cyan);background:#182330}
+.opt.correct{background:rgba(74,222,128,.12);border-color:var(--accent-green);color:var(--accent-green)}
+.opt.wrong{background:rgba(248,113,113,.12);border-color:var(--accent-red);color:var(--accent-red)}
+.opt:disabled{cursor:default;opacity:.95}
+.verdict{font-family:var(--mono);font-size:13px;margin-top:4px;min-height:20px}
+.explain{display:none;color:var(--dim);font-size:13px;margin-top:4px;padding:8px 10px;background:rgba(56,189,248,.05);border-radius:4px}
+.explain.show{display:block}
+.kv span{color:var(--accent-green)}
+.mem-row{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px}
+.mem-a{width:72px;color:var(--dim)}
+.mem-c{min-width:60px;padding:4px 8px;border:1px solid #2a3a4a;border-radius:4px;background:#141c25;text-align:center}
+.mem-c.data{border-color:rgba(251,191,36,.45);color:var(--accent-amber)}
+.mem-c.code{border-color:rgba(74,222,128,.45);color:var(--accent-green)}
+.mem-c.stack{border-color:rgba(56,189,248,.45);color:var(--accent-cyan)}
+.svg-box{margin:14px 0;background:#0d141d;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto}
+.img-box{margin:14px 0;text-align:center}
+.img-box img{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.img-box .cap{color:var(--dim);font-size:12.5px;margin-top:6px;line-height:1.6}
+.img-box .cap a{color:var(--accent-cyan)}
+</style>
+</head>
+<body data-next="汇编语言第七章-更灵活的定位内存地址的方法-交互学习.html">
+<nav id="sidebar">
+  <div class="logo">ASM_LEARN</div>
+  <div class="logo-sub">第六章 · 包含多个段的程序</div>
+  <a href="#hero" data-anchor="hero">开始</a>
+  <a href="#s61" data-anchor="s61">6.1 代码段中使用数据</a>
+  <a href="#s62" data-anchor="s62">6.2 代码段中使用栈</a>
+  <a href="#s63" data-anchor="s63">6.3 多个段</a>
+  <a href="#lab5" data-anchor="lab5">实验5</a>
+  <a href="#summary" data-anchor="summary">本章小结</a>
+  <div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)">
+    <div style="margin-bottom:6px">章节跳转</div>
+    <a href="汇编语言第五章-BX和loop指令-交互学习.html" style="padding-left:0;border-left:none">← 第五章 [BX]和loop</a>
+    <a href="汇编语言第七章-更灵活的定位内存地址的方法-交互学习.html" style="padding-left:0;border-left:none">第七章 更灵活寻址 →</a>
+  </div>
+</nav>
+<main>
+<section id="hero" class="hero">
+  <h1><span class="hl">&gt;</span> 包含多个段的程序<span class="cursor">_</span></h1>
+  <p>程序取得所需空间的方法有两种：一是加载程序时分配；二是程序在执行过程中向系统申请。本章主要讨论第一种。我们将看到如何在代码段中放数据、放栈，以及如何把数据、代码、栈放到不同段中。</p>
+  <a class="btn" href="#s61">开始学习</a>
+</section>
+
+<section id="s61">
+  <h2 class="sec"><span class="num">6.1</span>在代码段中使用数据</h2>
+  <p>考虑这样一个问题：编程计算以下 8 个数据的和，结果存在 AX 寄存器中：<code>0123H,0456H,0789H,0ABCH,0DEFH,0FEDH,0CBAH,0987H</code>。</p>
+  <div class="card"><b class="key">问题：</b>这些数据放在哪里？它们不能在寄存器里写死，也不该放在随意内存里。一个简单办法是把它们定义在代码段中。</div>
+  <pre class="code">assume cs:code
+code segment
+    dw 0123H,0456H,0789H,0ABCH,0DEFH,0FEDH,0CBAH,0987H  ; 数据
+
+start:  mov bx,0
+        mov ax,0
+        mov cx,8
+    s:  add ax,cs:[bx]    ; 数据在代码段中，用 cs:
+        add bx,2
+        loop s
+
+        mov ax,4C00H
+        int 21H
+code ends
+end start   ; 指明入口为 start</pre>
+
+  <div class="grid2">
+    <div class="card amber"><b class="key">dw 的作用：</b><code>dw</code>（define word）定义字型数据。编译时数据被放在代码段最前面，紧挨着后面的指令。</div>
+    <div class="card red"><b class="key">end start 的作用：</b>通知编译器程序入口在 <code>start</code>。否则 CPU 会从段开头的数据开始执行，把数据当机器指令——后果不可预测。</div>
+  </div>
+
+  <div class="sim" id="sim-dw">
+    <div class="sim-title">代码段中数据 + end start 模拟器</div>
+    <p class="lead">观察 dw 数据在代码段前部的布局，以及 end start 如何告诉程序从哪里开始执行。</p>
+    <div style="margin:8px 0">
+      <button id="dwStep">单步执行</button>
+      <button id="dwReset">重置</button>
+      <span class="mono" style="color:var(--dim);font-size:13px" id="dwStatus">就绪</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="kv">BX = <span id="dwBx">0000H</span> &nbsp; CX = <span id="dwCx">0008H</span></div>
+        <div class="kv">AX(累加和) = <span id="dwAx">0000H</span></div>
+        <div class="kv">当前：<span id="dwCur">等待</span></div>
+      </div>
+      <div id="dwMem" class="mem"></div>
+    </div>
+    <div class="hint">注意：数据在 CS:0~CS:F，第一条指令在 CS:10 的 start 处。若没有 end start，CPU 会从 CS:0 把 0123H 当指令执行。</div>
+  </div>
+  <div class="quiz" id="quiz-s61"></div>
+</section><section id="s62">
+  <h2 class="sec"><span class="num">6.2</span>在代码段中使用栈</h2>
+  <p>利用栈，将程序中定义的数据逆序存放。思路：在代码段里留出一段空间当栈，把数据 push 进去，再 pop 出来。</p>
+  <pre class="code">assume cs:codesg
+codesg segment
+    dw 0123H,0456H,0789H,0ABCH,0DEFH,0FEDH,0CBAH,0987H  ; 数据
+    dw 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0                      ; 16字栈空间
+
+start:  mov ax,cs
+        mov ss,ax
+        mov sp,30H        ; 栈底 = 数据16B + 栈32B = 48B = 30H
+
+        mov bx,0
+        mov cx,8
+    s:  push cs:[bx]      ; 数据入栈
+        add bx,2
+        loop s
+
+        mov bx,0
+        mov cx,8
+    s0: pop  cs:[bx]      ; 出栈回写，顺序逆转
+        add bx,2
+        loop s0
+
+        mov ax,4c00H
+        int 21H
+codesg ends
+end start</pre>
+
+  <div class="card"><b class="key">开辟栈空间：</b>就是用 <code>dw</code> 定义一片空数据区，然后把 <code>SS:SP</code> 指向它。栈空时 <code>SP</code> 指向栈空间最高地址的下一字节（栈底+1）。</div>
+  <div class="card amber"><b class="key">为什么 SS=CS？</b>因为栈空间就定义在代码段里，所以栈段寄存器 SS 也要设为代码段地址。</div>
+
+  <div class="sim" id="sim-stk">
+    <div class="sim-title">栈逆序数据模拟器</div>
+    <p class="lead">8 个字依次 push 入栈，再 pop 回原位置，观察逆序效果。</p>
+    <div style="margin:8px 0">
+      <button id="stkStep">单步</button><button id="stkReset">重置</button>
+      <span class="mono" style="color:var(--dim);font-size:13px" id="stkStatus">就绪</span>
+    </div>
+    <div class="kv">SP = <span id="stkSp">0030H</span> &nbsp; 阶段：<span id="stkPhase">准备 push</span></div>
+    <div class="mem" id="stkMem"></div>
+  </div>
+  <div class="quiz" id="quiz-s62"></div>
+</section>
+
+<section id="s63">
+  <h2 class="sec"><span class="num">6.3</span>将数据、代码、栈放入不同的段</h2>
+  <p>把数据、栈和代码都放在一个段里，程序显得混乱。更好的做法是用多个段来组织。</p>
+  <div class="img-box">
+    <img src="images/commons-program-memory-layout.svg" alt="通用程序内存布局示意图（Wikimedia Commons）" style="max-width:320px;background:#fff;padding:8px">
+    <div class="cap">补充图：通用进程内存布局示意（stack/heap/data/text 等）。来源：Wikimedia Commons，<a href="https://commons.wikimedia.org/wiki/File:Program_memory_layout.svg" target="_blank" rel="noopener">File:Program_memory_layout.svg</a>，Tinker Bell / Dougct，CC BY-SA 3.0。注意：这是通用操作系统进程布局概念图，<strong>不是</strong> 8086 实模式段的精确映射；本章 8086 程序通过定义段并设置 CS/DS/SS 等段寄存器来安排代码、数据、栈。</div>
+  </div>
+  <pre class="code">assume cs:code,ds:data,ss:stack
+
+data segment
+    dw 0123H,0456H,0789H,0ABCH,0DEFH,0FEDH,0CBAH,0987H
+data ends
+
+stack segment
+    dw 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+stack ends
+
+code segment
+start:  mov ax,stack
+        mov ss,ax
+        mov sp,20H        ; 栈空间 16 字=32 字节
+        mov ax,data
+        mov ds,ax         ; DS 指向 data 段
+
+        mov bx,0
+        mov cx,8
+    s:  push [bx]         ; 从 data 段取数据
+        add bx,2
+        loop s
+
+        mov bx,0
+        mov cx,8
+    s0: pop [bx]
+        add bx,2
+        loop s0
+
+        mov ax,4c00H
+        int 21H
+code ends
+end start</pre>
+
+  <div class="card red"><b class="key">assume 只是声明，不是赋值！</b><code>assume cs:code,ds:data,ss:stack</code> 只告诉编译器“我打算用这些段寄存器指向这些段”，它<strong>不会</strong>真的把 DS/SS 设好。段寄存器的实际值必须由程序指令设置。</div>
+  <div class="grid2">
+    <div class="card"><b class="key">命名与引用：</b>段名如 <code>data</code>、<code>stack</code>、<code>code</code> 是标号，代表段地址。CPU 不直接接受 <code>mov ds,data</code>，所以要 <code>mov ax,data; mov ds,ax</code>。</div>
+    <div class="card cyan"><b class="key">代码段放哪里？</b>多个段时，代码段一般放最后，且用 <code>end start</code> 明确入口，让加载器知道从哪里开始执行。</div>
+  </div>
+
+  <div class="svg-box">
+    <svg viewBox="0 0 760 170" width="100%" role="img" aria-label="多段程序布局">
+      <rect x="40" y="40" width="200" height="90" rx="8" fill="rgba(251,191,36,.08)" stroke="#fbbf24"/><text x="140" y="70" text-anchor="middle" fill="#fbbf24" font-family="Consolas" font-size="14">data segment</text><text x="140" y="95" text-anchor="middle" fill="#6b7d8c" font-size="12">dw 0123H...0987H</text><text x="140" y="115" text-anchor="middle" fill="#6b7d8c" font-size="11">DS 指向这里</text>
+      <rect x="280" y="40" width="200" height="90" rx="8" fill="rgba(56,189,248,.08)" stroke="#38bdf8"/><text x="380" y="70" text-anchor="middle" fill="#38bdf8" font-family="Consolas" font-size="14">stack segment</text><text x="380" y="95" text-anchor="middle" fill="#6b7d8c" font-size="12">dw 0,0,... (16字)</text><text x="380" y="115" text-anchor="middle" fill="#6b7d8c" font-size="11">SS:SP 指向这里</text>
+      <rect x="520" y="40" width="200" height="90" rx="8" fill="rgba(74,222,128,.08)" stroke="#4ade80"/><text x="620" y="70" text-anchor="middle" fill="#4ade80" font-family="Consolas" font-size="14">code segment</text><text x="620" y="95" text-anchor="middle" fill="#6b7d8c" font-size="12">start: ... int 21H</text><text x="620" y="115" text-anchor="middle" fill="#6b7d8c" font-size="11">CS:IP 指向这里</text>
+      <text x="380" y="155" text-anchor="middle" fill="#f87171" font-size="12">assume 仅声明关联，段寄存器仍需程序指令初始化！</text>
+    </svg>
+  </div>
+  <div class="quiz" id="quiz-s63"></div>
+</section>
+
+<section id="lab5">
+  <h2 class="sec"><span class="num">实验5</span>编写、调试具有多个段的程序</h2>
+  <div class="card">
+    <b class="key">任务(1)：</b>将下面程序汇编、连接，用 Debug 加载、跟踪，然后回答问题。
+    <pre class="code">assume cs:code,ds:data,ss:stack
+data segment
+    dw 0123H,0456H,0789H,0ABCH,0DEFH,0FEDH,0CBAH,0987H
+data ends
+stack segment
+    dw 0,0,0,0,0,0,0,0
+stack ends
+code segment
+start: mov ax,stack
+       mov ss,ax
+       mov sp,16
+       mov ax,data
+       mov ds,ax
+       push ds:[0]
+       push ds:[2]
+       pop ds:[2]
+       pop ds:[0]
+       mov ax,4c00H
+       int 21H
+code ends
+end start</pre>
+    <details><summary>关键观察点</summary><div class="answer">① data 段数据在 CS:0 前？不，data/stack/code 各自是独立段，加载后地址由系统安排。② 程序加载后 DS 指向 PSP 段（程序段前缀），不是 data 段；需程序自己 <code>mov ax,data; mov ds,ax</code>。③ data 段地址可从 Debug 中用 seg:data 对应的段地址看到。</div></details>
+  </div>
+  <div class="card amber">
+    <b class="key">任务(3)(4)(5)：</b>观察段名、段地址、<code>cs</code>/<code>ds</code>/<code>ss</code> 的实际值。
+    <details><summary>结论</summary><div class="answer">多个段的程序加载后，代码段不一定紧跟在 PSP 后，取决于段定义顺序和加载器安排。end start 指明的入口决定 CS:IP 初始值；DS/SS 的初值由加载器设为 PSP（或系统安排），程序必须自己重新设置。</div></details>
+  </div>
+</section>
+
+<section id="summary">
+  <h2 class="sec"><span class="num">小结</span>本章核心速览</h2>
+  <div class="grid2">
+    <div class="card"><b class="key">dw 定义数据：</b>在代码段前部定义字型数据，用 <code>cs:[bx]</code> 访问。</div>
+    <div class="card red"><b class="key">end start：</b>指定程序入口，避免 CPU 把数据当指令执行。</div>
+    <div class="card"><b class="key">栈空间：</b>用 dw 留出空间，设置 SS:SP；栈空时 SP 指向栈底之后。</div>
+    <div class="card red"><b class="key">assume ≠ 赋值：</b>assume 只给编译器声明，DS/SS 等必须由程序指令设置。</div>
+    <div class="card cyan"><b class="key">多段组织：</b>data/stack/code 分段让程序清晰；段名是标号，可通过 <code>mov ax,段名</code> 取得段地址。</div>
+  </div>
+</section>
+
+<footer>
+  <p>基于王爽《汇编语言（第4版）》第六章整理的交互学习页面。教材事实以原书为准。</p>
+  <p style="margin-top:8px">图片来源：Wikimedia Commons <a href="https://commons.wikimedia.org/wiki/File:Program_memory_layout.svg" target="_blank" rel="noopener">Program_memory_layout.svg</a>（Tinker Bell / Dougct，CC BY-SA 3.0，用作通用概念示意）；其余为页面内联自绘/代码示例。</p>
+  
+  <p style="margin-top:8px"><a href="汇编语言第五章-BX和loop指令-交互学习.html">← 第五章</a> · <a href="汇编语言第七章-更灵活的定位内存地址的方法-交互学习.html">第七章 →</a></p>
+</footer>
+</main>
+<script src="common.js"></script>
+<script>
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toHex(n,w){var s=(n>>>0).toString(16).toUpperCase(); return ('00000000'+s).slice(-w);}
+/* dw sim */
+(function(){
+  var data=[0x0123,0x0456,0x0789,0x0ABC,0x0DEF,0x0FED,0x0CBA,0x0987];
+  var bx,cx,ax,step,done;
+  function reset(){bx=0;cx=8;ax=0;step=0;done=false;render('就绪');}
+  function render(status){
+    document.getElementById('dwBx').textContent=toHex(bx,4)+'H';
+    document.getElementById('dwCx').textContent=toHex(cx,4)+'H';
+    document.getElementById('dwAx').textContent=toHex(ax,4)+'H';
+    document.getElementById('dwStatus').textContent=status;
+    document.getElementById('dwCur').textContent=done?'程序结束 int 21H':(step===0?'在 start 处准备':('add ax,cs:['+toHex(bx,2)+'H]'));
+    var mem='';
+    for(var i=0;i<8;i++){ mem+='<div class="mem-row"><div class="mem-a">CS:'+toHex(i*2,4)+'</div><div class="mem-c data'+(i===step-1 && !done?' active':'')+'">'+toHex(data[i],4)+'H</div><div style="color:var(--dim);font-size:11px">dw 数据'+i+'</div></div>'; }
+    mem+='<div class="mem-row"><div class="mem-a">CS:0010</div><div class="mem-c code">start:</div><div style="color:var(--dim);font-size:11px">程序入口</div></div>';
+    document.getElementById('dwMem').innerHTML=mem;
+  }
+  document.getElementById('dwStep').addEventListener('click',function(){
+    if(done){render('已完成');return;}
+    if(step<8){ ax=(ax+data[step])&0xFFFF; bx=(bx+2)&0xFFFF; cx=(cx-1)&0xFFFF; step++; if(step===8) done=true; render(done?'累加完成':'已累加第'+step+'个字'); }
+  });
+  document.getElementById('dwReset').addEventListener('click',reset);
+  reset();
+})();
+
+/* stack sim */
+(function(){
+  var init=[0x0123,0x0456,0x0789,0x0ABC,0x0DEF,0x0FED,0x0CBA,0x0987];
+  var data,sp,phase,idx;
+  function reset(){data=init.slice(); sp=0x30; phase='push'; idx=0; render('就绪');}
+  function render(status){
+    document.getElementById('stkSp').textContent=toHex(sp,4)+'H';
+    document.getElementById('stkPhase').textContent=phase==='push'?'push 阶段':phase==='pop'?'pop 阶段':'完成';
+    document.getElementById('stkStatus').textContent=status;
+    var mem='';
+    for(var i=0;i<8;i++){ mem+='<div class="mem-row"><div class="mem-a">CS:'+toHex(i*2,4)+'</div><div class="mem-c data">'+toHex(data[i],4)+'H</div></div>'; }
+    mem+='<div class="mem-row"><div class="mem-a">CS:0010+</div><div class="mem-c stack">栈空间(16字)</div><div style="color:var(--dim);font-size:11px">SP='+toHex(sp,4)+'H</div></div>';
+    document.getElementById('stkMem').innerHTML=mem;
+  }
+  document.getElementById('stkStep').addEventListener('click',function(){
+    if(phase==='push'){
+      if(idx<8){ idx++; sp=(sp-2)&0xFFFF; render('push 第'+idx+'个字'); if(idx===8){phase='pop'; idx=0;} }
+    } else if(phase==='pop'){
+      if(idx<8){ var val=init[7-idx]; data[idx]=val; sp=(sp+2)&0xFFFF; idx++; render('pop 回第'+idx+'个位置'); if(idx===8){phase='done';} }
+    } else { render('已逆序完成'); }
+  });
+  document.getElementById('stkReset').addEventListener('click',reset);
+  reset();
+})();
+
+var QUIZ={
+  'quiz-s61':[
+    {q:'dw 定义的数据在代码段中位于哪里？',options:['代码段末尾','代码段最前面，指令之前','另一个独立段','栈顶'],answer:1,explain:'dw 数据编译后放在代码段开头，紧挨着第一条指令。'},
+    {q:'end start 的主要作用是？',options:['结束程序','告诉编译器程序入口地址','定义段名','分配栈空间'],answer:1,explain:'end start 指明入口为 start 标签，使 CPU 从正确位置开始执行。'},
+    {q:'若代码段前有 dw 数据但没有 end start，CPU 会？',options:['自动跳过数据','从数据处开始执行，可能出错','报编译错误','正常执行'],answer:1,explain:'没有指定入口时，加载器从段开头执行，会把数据当指令。'}
+  ],
+  'quiz-s62':[
+    {q:'在代码段中开辟栈空间的做法是？',options:['用 stack 指令','用 dw 定义空白空间并设置 SS:SP','用 mov ss,0','系统自动分配'],answer:1,explain:'用 dw 留出内存，再把 SS:SP 指向这片空间。'},
+    {q:'栈空间 16 个字（32字节），SS 与数据段同起点，SP 应设为？',options:['0010H','0020H','0030H','0000H'],answer:1,explain:'16字=32字节=20H，栈空时 SP 指向栈空间最高地址的下一单元，即 20H（若栈从偏移0开始）。示例中数据+栈合计 30H。'}
+  ],
+  'quiz-s63':[
+    {q:'assume cs:code,ds:data 的作用是？',options:['把 DS 设为 data 段地址','告诉编译器段寄存器与段的关联声明','分配内存','设置 CS:IP'],answer:1,explain:'assume 只是伪指令声明，不会真正设置段寄存器值。'},
+    {q:'设置 DS 指向 data 段的正确写法是？',options:['mov ds,data','mov ax,data; mov ds,ax','assume ds:data','set ds,data'],answer:1,explain:'不能把段名直接送入段寄存器，需要经通用寄存器中转。'},
+    {q:'多段程序中，DS/SS 的实际值由谁设置？',options:['assume 伪指令','编译器自动设置','程序中的指令','CPU 自动识别'],answer:2,explain:'段寄存器实际值必须由程序指令显式设置。'}
+  ]
+};
+Object.keys(QUIZ).forEach(function(k){renderQuiz(k,QUIZ[k]);});
+(function(){var links=document.querySelectorAll('nav a[data-anchor]');var obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle('active',a.getAttribute('data-anchor')===e.target.id);});}});},{rootMargin:'-30% 0px -60% 0px'});document.querySelectorAll('section[id]').forEach(function(s){obs.observe(s);});})();
+</script>
+</body>
+</html>
