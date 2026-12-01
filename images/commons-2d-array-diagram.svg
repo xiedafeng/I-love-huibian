@@ -1,0 +1,844 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="163mm"
+   height="208mm"
+   viewBox="0 0 163 208"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="2D array no text.svg"
+   inkscape:version="1.3.2 (091e20e, 2023-11-25)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="0.77417389"
+     inkscape:cx="389.44739"
+     inkscape:cy="409.46873"
+     inkscape:window-width="1440"
+     inkscape:window-height="759"
+     inkscape:window-x="0"
+     inkscape:window-y="25"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="g3"
+     inkscape:export-bgcolor="#ffffffff" />
+  <defs
+     id="defs1">
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-0" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-7" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-8" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-7-3" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-0-1" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-1" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-2" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-1-2" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-0-0" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-0-1-6" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-7-0" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-7-3-1" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-85" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-8-9" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-8" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-9" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-2" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-85" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-8-6" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-9-5" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-8-6-7" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-85-0" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-2-9" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-3" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-96" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-8-5" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-9-6" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-9-5-4" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-4" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-0-5" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-7-9" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-4" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-3" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-5" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-4" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-59" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-4-1" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-3-3" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-7-9-9" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-5-0" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-0-5-0" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-4-6" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-4-0" />
+    <rect
+       x="224.72897"
+       y="384.45016"
+       width="72.75708"
+       height="51.661835"
+       id="rect68-08-0-5-59-8" />
+  </defs>
+  <g
+     id="layer1"
+     transform="translate(-74.069319,-84.144838)">
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:7.05556px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.128958"
+       x="109.04614"
+       y="100.79935"
+       id="text35-27-6"
+       transform="scale(1.0041063,0.99591049)"><tspan
+         id="tspan799-7"
+         x="109.04614"
+         y="100.79935"
+         style="font-size:7.05556px;stroke-width:0.128958">Typical &quot;2 Dimensional&quot; array</tspan></text>
+    <g
+       id="g3"
+       transform="matrix(1.0565404,0,0,1.0565402,-10.628741,-12.153768)"
+       style="stroke-width:0.946485">
+      <g
+         id="g11"
+         transform="matrix(0.81977287,0,0,0.81977287,25.530669,30.128928)"
+         style="stroke-width:1.05544">
+        <g
+           id="g7"
+           style="stroke-width:1.05544">
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1"
+             width="34.547421"
+             height="34.547421"
+             x="85.264183"
+             y="229.42892" />
+          <rect
+             style="fill:#00cece;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1"
+             width="33.683121"
+             height="33.683121"
+             x="85.696335"
+             y="229.86108" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-4"
+             width="34.547421"
+             height="34.547421"
+             x="119.38154"
+             y="229.42975" />
+          <rect
+             style="fill:#00cece;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-3"
+             width="33.683121"
+             height="33.683121"
+             x="119.81369"
+             y="229.86191" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-3"
+             width="34.547421"
+             height="34.547421"
+             x="153.49557"
+             y="229.43007" />
+          <rect
+             style="fill:#00cece;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-6"
+             width="33.683121"
+             height="33.683121"
+             x="153.92772"
+             y="229.86223" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-4-0"
+             width="34.547421"
+             height="34.547421"
+             x="187.61293"
+             y="229.43089" />
+          <rect
+             style="fill:#00cece;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-3-8"
+             width="33.683121"
+             height="33.683121"
+             x="188.04507"
+             y="229.86305" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-6"
+             width="34.547421"
+             height="34.547421"
+             x="85.263847"
+             y="195.31293" />
+          <rect
+             style="fill:#00b2b2;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-4"
+             width="33.683121"
+             height="33.683121"
+             x="85.695999"
+             y="195.74509" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-4-4"
+             width="34.547421"
+             height="34.547421"
+             x="119.3812"
+             y="195.31375" />
+          <rect
+             style="fill:#00b2b2;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-3-0"
+             width="33.683121"
+             height="33.683121"
+             x="119.81335"
+             y="195.74591" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-3-9"
+             width="34.547421"
+             height="34.547421"
+             x="153.49524"
+             y="195.31406" />
+          <rect
+             style="fill:#00b2b2;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-6-3"
+             width="33.683121"
+             height="33.683121"
+             x="153.92738"
+             y="195.74622" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-4-0-5"
+             width="34.547421"
+             height="34.547421"
+             x="187.61259"
+             y="195.3149" />
+          <rect
+             style="fill:#00b2b2;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-3-8-7"
+             width="33.683121"
+             height="33.683121"
+             x="188.04474"
+             y="195.74706" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-65"
+             width="34.547421"
+             height="34.547421"
+             x="85.268936"
+             y="161.19302" />
+          <rect
+             style="fill:#009c9c;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-30"
+             width="33.683121"
+             height="33.683121"
+             x="85.701088"
+             y="161.62518" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-4-8"
+             width="34.547421"
+             height="34.547421"
+             x="119.38629"
+             y="161.19385" />
+          <rect
+             style="fill:#009c9c;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-3-5"
+             width="33.683121"
+             height="33.683121"
+             x="119.81844"
+             y="161.62601" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-3-5"
+             width="34.547421"
+             height="34.547421"
+             x="153.50032"
+             y="161.19417" />
+          <rect
+             style="fill:#009c9c;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-6-4"
+             width="33.683121"
+             height="33.683121"
+             x="153.93248"
+             y="161.62633" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-4-0-1"
+             width="34.547421"
+             height="34.547421"
+             x="187.61769"
+             y="161.19498" />
+          <rect
+             style="fill:#009c9c;fill-opacity:1;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-3-8-9"
+             width="33.683121"
+             height="33.683121"
+             x="188.04984"
+             y="161.62714" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-6-4"
+             width="34.547421"
+             height="34.547421"
+             x="85.2686"
+             y="127.07702" />
+          <rect
+             style="fill:#008080;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-4-5"
+             width="33.683121"
+             height="33.683121"
+             x="85.700752"
+             y="127.50918" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-4-4-6"
+             width="34.547421"
+             height="34.547421"
+             x="119.38596"
+             y="127.07785" />
+          <rect
+             style="fill:#008080;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-3-0-2"
+             width="33.683121"
+             height="33.683121"
+             x="119.81811"
+             y="127.51001" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-3-9-1"
+             width="34.547421"
+             height="34.547421"
+             x="153.49998"
+             y="127.07816" />
+          <rect
+             style="fill:#008080;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-6-3-3"
+             width="33.683121"
+             height="33.683121"
+             x="153.93213"
+             y="127.51032" />
+          <rect
+             style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.0689105"
+             id="rect1-1-4-0-5-7"
+             width="34.547421"
+             height="34.547421"
+             x="187.61734"
+             y="127.07898" />
+          <rect
+             style="fill:#008080;stroke:#000000;stroke-width:0.0671865"
+             id="rect1-3-8-7-3"
+             width="33.683121"
+             height="33.683121"
+             x="188.0495"
+             y="127.51114" />
+        </g>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="92.925629"
+           y="151.06438"
+           id="text35-27-6-3"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0"
+             x="92.925629"
+             y="151.06438"
+             style="stroke-width:0.4454">00</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="127.20588"
+           y="151.0645"
+           id="text35-27-6-3-3"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-3"
+             x="127.20588"
+             y="151.0645"
+             style="stroke-width:0.4454">01</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="160.26543"
+           y="151.06438"
+           id="text35-27-6-3-8"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-9"
+             x="160.26543"
+             y="151.06438"
+             style="stroke-width:0.4454">02</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="194.63477"
+           y="151.06017"
+           id="text35-27-6-3-2"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-33"
+             x="194.63477"
+             y="151.06017"
+             style="stroke-width:0.4454">03</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="92.344307"
+           y="186.04295"
+           id="text35-27-6-3-84"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-93"
+             x="92.344307"
+             y="186.04295"
+             style="stroke-width:0.4454">10</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="127.26485"
+           y="186.14839"
+           id="text35-27-6-3-3-0"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-3-5"
+             x="127.26485"
+             y="186.14839"
+             style="stroke-width:0.4454">11</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="159.68411"
+           y="186.14827"
+           id="text35-27-6-3-8-2"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-9-3"
+             x="159.68411"
+             y="186.14827"
+             style="stroke-width:0.4454">12</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="194.05345"
+           y="186.03874"
+           id="text35-27-6-3-2-8"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-33-7"
+             x="194.05345"
+             y="186.03874"
+             style="stroke-width:0.4454">13</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="93.023193"
+           y="220.36572"
+           id="text35-27-6-3-5"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-7"
+             x="93.023193"
+             y="220.36572"
+             style="stroke-width:0.4454">20</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="127.30343"
+           y="220.47116"
+           id="text35-27-6-3-3-1"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-3-0"
+             x="127.30343"
+             y="220.47116"
+             style="stroke-width:0.4454">21</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="160.36299"
+           y="220.47104"
+           id="text35-27-6-3-8-6"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-9-0"
+             x="160.36299"
+             y="220.47104"
+             style="stroke-width:0.4454">22</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="194.73233"
+           y="220.36151"
+           id="text35-27-6-3-2-3"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-33-3"
+             x="194.73233"
+             y="220.36151"
+             style="stroke-width:0.4454">23</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="92.921417"
+           y="254.89659"
+           id="text35-27-6-3-32"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-71"
+             x="92.921417"
+             y="254.89659"
+             style="stroke-width:0.4454">30</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="127.20168"
+           y="254.89671"
+           id="text35-27-6-3-3-00"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-3-9"
+             x="127.20168"
+             y="254.89671"
+             style="stroke-width:0.4454">31</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="160.26122"
+           y="254.89659"
+           id="text35-27-6-3-8-7"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-9-1"
+             x="160.26122"
+             y="254.89659"
+             style="stroke-width:0.4454">32</tspan></text>
+        <text
+           xml:space="preserve"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.2544px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.4454"
+           x="194.63055"
+           y="254.89659"
+           id="text35-27-6-3-2-7"
+           transform="scale(1.0041063,0.99591049)"><tspan
+             id="tspan799-7-0-33-4"
+             x="194.63055"
+             y="254.89659"
+             style="stroke-width:0.4454">33</tspan></text>
+      </g>
+      <g
+         id="g1"
+         transform="matrix(0.89676413,0,0,0.89676413,18.182567,27.646274)"
+         style="stroke-width:1.05544">
+        <path
+           style="fill:#ffe6d5;fill-rule:evenodd;stroke:#000000;stroke-width:1.3271px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+           d="m 222.59657,116.38983 0.0404,130.25419"
+           id="path13-7-9-7-9-3-8-7-3-9-9-8-5-2" />
+        <path
+           style="fill:#00cece;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1.29429px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+           d="m 216.42629,116.98731 6.80102,0.0172"
+           id="path13-7-9-7-1-8-6-1-0-8-0-9-7-4" />
+        <path
+           style="fill:#00cece;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1.29429px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+           d="m 216.45843,245.99525 6.80096,0.0321"
+           id="path13-7-9-7-1-8-6-1-0-8-0-9-7-8-7" />
+      </g>
+      <text
+         xml:space="preserve"
+         style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:5.64401px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.122057"
+         x="171.46262"
+         y="-224.03772"
+         id="text35-27-6-8-5"
+         transform="matrix(-0.00872026,1.0040685,-0.99587287,-0.00864911,0,0)"><tspan
+           sodipodi:role="line"
+           id="tspan2"
+           x="171.46262"
+           y="-224.03772"
+           style="stroke-width:0.122057">[y] (columns)</tspan></text>
+      <g
+         id="g2"
+         transform="matrix(0,-0.89676413,0.89676413,0,-11.3772,323.61111)"
+         style="stroke-width:1.05544">
+        <path
+           style="fill:#ffe6d5;fill-rule:evenodd;stroke:#000000;stroke-width:1.3271px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+           d="m 222.59657,116.38983 0.0404,130.25419"
+           id="path13-7-9-7-9-3-8-7-3-9-9-8-5-2-9" />
+        <path
+           style="fill:#00cece;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1.29429px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+           d="m 216.42629,116.98731 6.80102,0.0172"
+           id="path13-7-9-7-1-8-6-1-0-8-0-9-7-4-9" />
+        <path
+           style="fill:#00cece;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1.29429px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+           d="m 216.45843,245.99525 6.80096,0.0321"
+           id="path13-7-9-7-1-8-6-1-0-8-0-9-7-8-7-1" />
+      </g>
+      <text
+         xml:space="preserve"
+         style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:5.64401px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.122057"
+         x="135.55641"
+         y="119.4868"
+         id="text35-27-6-8-5-7"
+         transform="matrix(1.0040685,0.00872026,-0.00864911,0.99587287,0,0)"><tspan
+           sodipodi:role="line"
+           id="tspan7"
+           x="135.55641"
+           y="119.4868">[x] (rows)</tspan></text>
+    </g>
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:5.27271px;font-family:Arial;-inkscape-font-specification:'Arial, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;word-spacing:0px;display:inline;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke-width:0.128958"
+       x="88.598328"
+       y="265.41345"
+       id="text35-27-6-7"
+       transform="scale(1.0041063,0.99591049)"><tspan
+         sodipodi:role="line"
+         id="tspan3"
+         x="88.598328"
+         y="265.41345">Element indexes are typically defined in the format <tspan
+   style="font-style:italic;font-variant:normal;font-weight:normal;font-stretch:normal;font-family:Arial;-inkscape-font-specification:'Arial Italic'"
+   id="tspan8">[x][y]</tspan></tspan><tspan
+         sodipodi:role="line"
+         id="tspan4"
+         x="88.598328"
+         y="272.01715"><tspan
+   style="font-style:italic;font-variant:normal;font-weight:normal;font-stretch:normal;font-family:Arial;-inkscape-font-specification:'Arial Italic'"
+   id="tspan9">[x]</tspan> being the number of rows</tspan><tspan
+         sodipodi:role="line"
+         id="tspan5"
+         x="88.598328"
+         y="278.62085"><tspan
+   style="font-style:italic;font-variant:normal;font-weight:normal;font-stretch:normal;font-family:Arial;-inkscape-font-specification:'Arial Italic'"
+   id="tspan10">[y]</tspan> being the number of columns</tspan><tspan
+         sodipodi:role="line"
+         x="88.598328"
+         y="285.22455"
+         id="tspan6">For example: this array could be defined as <tspan
+   style="font-style:italic;font-variant:normal;font-weight:normal;font-stretch:normal;font-family:Arial;-inkscape-font-specification:'Arial Italic'"
+   id="tspan1">array[4][4]</tspan></tspan></text>
+  </g>
+</svg>
